@@ -9,7 +9,11 @@ interface ActionPayload {
   context?: { jira?: { projectKey?: string } };
 }
 
-const RESTORE_BATCH = 10;
+// One confirmation in Rovo covers one call, so a call restores as much as it safely can: chunks sized
+// for Jira's rate limits, and no new chunk once the function is close to its time limit.
+const RESTORE_CHUNK = 10;
+const RESTORE_LIMIT = 50;
+const RESTORE_BUDGET_MS = 12_000;
 const PREVIEW_ROWS = 50;
 const VALUE_LENGTH = 120;
 
@@ -62,24 +66,30 @@ export async function previewBurst(payload: ActionPayload) {
       workItem: row.issueKey,
       field: row.change.fieldName,
       before: clip(row.change.fromText),
-      after: clip(row.change.toText),
+      burstSetTo: clip(row.change.toText),
       plan: row.kind,
-      editedLaterBy: row.laterAuthorName,
+      ...(row.laterEdit && { valueNow: clip(row.laterEdit.toText), editedLaterBy: row.laterEdit.authorName }),
     })),
     changesNotShown: Math.max(0, rows.length - PREVIEW_ROWS),
   };
 }
 
 export async function restoreBurstBatch(payload: ActionPayload) {
+  const startedCall = Date.now();
   const { projectKey, incident, rows } = await findBurst(payload);
   if (incident.reversesStartedAt !== null) {
     return { restoredFields: 0, message: 'This burst undid an earlier one. Restoring it would bring the mistake back, so use the BurstBack project page if that is really wanted.' };
   }
   const pending = [...new Set(rows.filter((row) => row.kind === 'restore').map((row) => row.issueId))];
-  const results = await restoreBurst(projectKey, incident, pending.slice(0, RESTORE_BATCH));
+  const results = [];
+  let handled = 0;
+  do {
+    results.push(...(await restoreBurst(projectKey, incident, pending.slice(handled, handled + RESTORE_CHUNK))));
+    handled += RESTORE_CHUNK;
+  } while (handled < Math.min(pending.length, RESTORE_LIMIT) && Date.now() - startedCall < RESTORE_BUDGET_MS);
   return {
     restoredFields: results.reduce((total, result) => total + result.restored, 0),
     failed: results.filter((result) => result.error).map(({ issueKey, error }) => ({ workItem: issueKey, error })),
-    workItemsLeft: Math.max(0, pending.length - RESTORE_BATCH),
+    workItemsLeft: Math.max(0, pending.length - handled),
   };
 }
