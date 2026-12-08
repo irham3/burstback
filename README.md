@@ -1,30 +1,57 @@
 # BurstBack
 
-A Jira app that finds bursts of changes (a bad bulk edit, a runaway automation rule, an agent that went
-wrong), previews what can be put back, and restores it without overwriting anything edited since.
+BurstBack is a Jira app for the minute after something changes far too much: a bulk edit on the wrong
+filter, an automation rule that ran away, an agent that misunderstood. It finds the burst, shows what each
+value was, and puts it back without overwriting anything edited since.
+
+## Try it
+
+1. Open a project and select the **BurstBack** tab.
+2. Make a burst to play with: bulk edit one field on five or more work items, or paste
+   [`scripts/demo-seed.js`](scripts/demo-seed.js) into the browser console on your Jira site (set
+   `PROJECT` first). The script creates 40 work items, breaks them, and fixes three by hand.
+3. Select **Check again**, then **Review** on the new burst.
+4. The preview marks the three hand fixes as kept. Select **Restore**.
 
 ## How it works
 
-1. Reads the history of work items updated in the last 7 days.
+1. Reads the history of work items updated in the last 7 days, from Jira's own changelog. Nothing had to
+   be set up before the damage happened.
 2. Groups changes by author. Five or more work items with no pause longer than 60 seconds is a burst.
-3. For each field the burst touched: restore it, keep a later edit (even one by the same author seconds
-   later), or flag it for a manual fix.
+   Writing the same field of the same work item again starts a new group, so an undo is listed on its own.
+3. Plans every field the burst touched: restore it, keep a later edit (even one by the same author seconds
+   later), or flag it for a manual fix. The plan is rebuilt from fresh history right before writing.
 4. Writes as the signed-in user, so Jira's permissions apply.
+
+## Alert
+
+When one actor changes five or more work items of a project within a minute, BurstBack emails that person
+and the project lead, at most once per ten minutes. Very small bursts that straddle two clock minutes can
+be missed; they still appear on the project page.
 
 ## Rovo agent and MCP tools
 
-The BurstBack agent and the app's MCP tools share three actions: list bursts, preview a restore, and restore up to 10 work items per call. They run as the person asking, so they can never edit more than that person can. A burst that only undid an earlier one is not restored from chat.
+The BurstBack agent and the app's MCP tools share three actions: list bursts, preview a restore, and
+restore up to 10 work items per call. They run as the person asking, so they can never edit more than that
+person can. A burst that only undid an earlier one is not restored from chat.
 
 ## Limits
 
 - Restores summary, priority, assignee, due date, labels, number fields, status and description.
-- Status needs a workflow transition back; if there is none, the item is reported.
+- Status needs a workflow transition back; if there is none, the work item is reported.
 - Descriptions are rebuilt from Jira's history text, so rich formatting may differ.
 - Other fields are listed for a manual fix.
 - Deleted work items, comments and links cannot be brought back.
 - At most 500 recently updated work items per project are checked.
+- BurstBack finds bursts of changes. It does not claim to know whether a person, a rule or an AI made them.
 
-## First run
+## Built with
+
+Atlassian Forge: a UI Kit project page, resolvers, a product event trigger, Forge key-value storage, a
+Rovo agent, actions and an MCP module. The app calls no service outside Atlassian. See
+[`docs/privacy.md`](docs/privacy.md).
+
+## Run your own copy
 
 Use `npm run forge -- <command>`: on a machine with Foundry installed, plain `forge` is a different tool.
 
