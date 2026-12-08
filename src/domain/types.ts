@@ -35,7 +35,7 @@ export interface Burst extends BurstRef {
  * already: it is back to its old value.
  * manual: Jira cannot take this field back through a plain edit.
  */
-export type StepKind = 'restore' | 'kept' | 'already' | 'manual';
+export type StepKind = 'restore' | 'kept' | 'already' | 'manual' | 'follows';
 
 export interface RestoreStep {
   issueId: string;

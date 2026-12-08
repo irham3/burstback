@@ -4,6 +4,7 @@ import { detectBursts } from '../src/domain/bursts.ts';
 import { buildRestorePlan, reverses, stateOf } from '../src/domain/plan.ts';
 import type { FieldChange, HistoryEntry } from '../src/domain/types.ts';
 import { parseBurstId, toBurstId } from '../src/domain/burstId.ts';
+import { toFieldChange } from '../src/domain/history.ts';
 import { restoreAction } from '../src/domain/values.ts';
 
 const change = (fieldId: string, from: string | null, to: string | null): FieldChange => ({
@@ -80,4 +81,10 @@ test('round-trips a burst id and rejects anything else', () => {
   const ref = { authorId: '712020:ab-cd', startedAt: 1, endedAt: 2 };
   assert.deepEqual(parseBurstId(toBurstId(ref)), ref);
   assert.throws(() => parseBurstId('DEMO-1'));
+});
+
+test('reads a field emptied by Jira as empty, not as an inherited method', () => {
+  const cleared = toFieldChange({ field: 'resolution', from: '1', fromString: 'Done' });
+  assert.equal(cleared.to, null);
+  assert.equal(cleared.toText, null);
 });

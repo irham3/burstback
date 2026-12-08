@@ -1,4 +1,5 @@
 import { asUser, route, type Route } from '@forge/api';
+import { toFieldChange, type RawHistoryItem } from '../domain/history';
 import type { HistoryEntry, IssueRef } from '../domain/types';
 
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]*$/;
@@ -24,14 +25,7 @@ interface HistoryPage {
       id: string;
       created: number | string;
       author?: { accountId?: string; displayName?: string };
-      items: {
-        field: string;
-        fieldId?: string;
-        from: string | null;
-        fromString: string | null;
-        to: string | null;
-        toString: string | null;
-      }[];
+      items: RawHistoryItem[];
     }[];
   }[];
   nextPageToken?: string;
@@ -109,14 +103,7 @@ export async function fetchHistory(issueIds: string[], since: number): Promise<H
           authorId: history.author.accountId,
           authorName: history.author.displayName ?? 'Unknown user',
           at,
-          items: history.items.map((item) => ({
-            fieldId: item.fieldId ?? item.field,
-            fieldName: item.field,
-            from: item.from,
-            fromText: item.fromString,
-            to: item.to,
-            toText: item.toString,
-          })),
+          items: history.items.map(toFieldChange),
         });
       }
     }

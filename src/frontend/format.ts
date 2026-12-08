@@ -5,6 +5,7 @@ export const KIND_LABEL: Record<StepKind, string> = {
   kept: 'Edited since, kept',
   already: 'Already back',
   manual: 'Fix by hand',
+  follows: 'Clears with status',
 };
 
 export const KIND_APPEARANCE: Record<StepKind, 'inprogress' | 'moved' | 'success' | 'default'> = {
@@ -12,6 +13,7 @@ export const KIND_APPEARANCE: Record<StepKind, 'inprogress' | 'moved' | 'success
   kept: 'moved',
   already: 'success',
   manual: 'default',
+  follows: 'inprogress',
 };
 
 const STATE_LABEL: Record<BurstState, string> = {
