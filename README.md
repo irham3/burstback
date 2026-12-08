@@ -13,8 +13,10 @@ wrong), previews what can be put back, and restores it without overwriting anyth
 
 ## Limits
 
-- Restores summary, priority, assignee, due date, labels and number fields.
-- Status, description and other fields are listed for a manual fix.
+- Restores summary, priority, assignee, due date, labels, number fields, status and description.
+- Status needs a workflow transition back; if there is none, the item is reported.
+- Descriptions are rebuilt from Jira's history text, so rich formatting may differ.
+- Other fields are listed for a manual fix.
 - Deleted work items, comments and links cannot be brought back.
 - At most 500 recently updated work items per project are checked.
 

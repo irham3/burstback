@@ -133,11 +133,31 @@ export async function findNumberFields(): Promise<Set<string>> {
   return new Set(fields.filter((field) => field.schema?.custom && field.schema.type === 'number').map((field) => field.id));
 }
 
-/** Returns Jira's explanation when the edit is refused, or null when it worked. */
-export async function editIssue(issueId: string, fields: Record<string, unknown>): Promise<string | null> {
-  const response = await call(route`/rest/api/3/issue/${issueId}`, jsonRequest('PUT', { fields }));
+/** Jira's own explanation of a refused write, or null when it worked. */
+async function refusal(response: JiraResponse): Promise<string | null> {
   if (response.ok) return null;
   const body = (await response.json().catch(() => ({}))) as { errorMessages?: string[]; errors?: Record<string, string> };
   const reasons = [...(body.errorMessages ?? []), ...Object.values(body.errors ?? {})];
-  return reasons.join(' ') || `Jira refused the edit (HTTP ${response.status}).`;
+  return reasons.join(' ') || `Jira refused the change (HTTP ${response.status}).`;
+}
+
+export async function editIssue(issueId: string, fields: Record<string, unknown>): Promise<string | null> {
+  return refusal(await call(route`/rest/api/3/issue/${issueId}`, jsonRequest('PUT', { fields })));
+}
+
+export async function editDescription(issueId: string, wikiText: string | null): Promise<string | null> {
+  const body = { fields: { description: wikiText } };
+  return refusal(await call(route`/rest/api/2/issue/${issueId}`, jsonRequest('PUT', body)));
+}
+
+/** Moves a work item to a status through whichever transition leads there from where it is now. */
+export async function transitionTo(issueId: string, statusId: string): Promise<string | null> {
+  const { transitions } = await readJson<{ transitions: { id: string; to: { id: string } }[] }>(
+    await call(route`/rest/api/3/issue/${issueId}/transitions`),
+    'list transitions',
+  );
+  const transition = transitions.find((candidate) => candidate.to.id === statusId);
+  if (!transition) return 'The workflow has no transition back to the old status from here.';
+  const body = { transition: { id: transition.id } };
+  return refusal(await call(route`/rest/api/3/issue/${issueId}/transitions`, jsonRequest('POST', body)));
 }

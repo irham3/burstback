@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { detectBursts } from '../src/domain/bursts.ts';
 import { buildRestorePlan, reverses, stateOf } from '../src/domain/plan.ts';
 import type { FieldChange, HistoryEntry } from '../src/domain/types.ts';
-import { previousValue } from '../src/domain/values.ts';
+import { restoreAction } from '../src/domain/values.ts';
 
 const change = (fieldId: string, from: string | null, to: string | null): FieldChange => ({
   fieldId,
@@ -65,10 +65,12 @@ test('tells a restored burst from an open one and recognises its undo', () => {
   assert.equal(reverses(undoPlan, originalPlan), true);
 });
 
-test('encodes old values for Jira and refuses fields it cannot edit', () => {
+test('picks how each field goes back and refuses what it cannot restore', () => {
   const numbers = new Set(['customfield_1']);
-  assert.deepEqual(previousValue(change('assignee', 'abc', 'def'), numbers), { accountId: 'abc' });
-  assert.equal(previousValue(change('assignee', null, 'def'), numbers), null);
-  assert.equal(previousValue(change('customfield_1', '5', '8'), numbers), 5);
-  assert.equal(previousValue(change('status', '1', '3'), numbers), undefined);
+  const action = (fieldId: string, from: string | null) => restoreAction(change(fieldId, from, 'x'), numbers);
+  assert.deepEqual(action('assignee', 'abc'), { via: 'edit', value: { accountId: 'abc' } });
+  assert.deepEqual(action('customfield_1', '5'), { via: 'edit', value: 5 });
+  assert.deepEqual(action('status', '10001'), { via: 'transition', statusId: '10001' });
+  assert.deepEqual(action('description', null), { via: 'wiki', value: null });
+  assert.equal(action('resolution', '1'), undefined);
 });
