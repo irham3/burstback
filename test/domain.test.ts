@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import { detectBursts } from '../src/domain/bursts.ts';
 import { buildRestorePlan, reverses, stateOf } from '../src/domain/plan.ts';
 import type { FieldChange, HistoryEntry } from '../src/domain/types.ts';
-import { previousValue } from '../src/domain/values.ts';
+import { parseBurstId, toBurstId } from '../src/domain/burstId.ts';
+import { toFieldChange } from '../src/domain/history.ts';
+import { restoreAction } from '../src/domain/values.ts';
 
 const change = (fieldId: string, from: string | null, to: string | null): FieldChange => ({
   fieldId,
@@ -37,6 +39,12 @@ test('a fast run over many work items is a burst, slow edits are not', () => {
   assert.deepEqual([bursts[0].authorId, bursts[0].startedAt, bursts[0].endedAt], ['bot', 1_000, 1_400]);
 });
 
+test('an undo made right after a burst is listed on its own', () => {
+  const undo = bulkEdit.map((original) => entry(original.issueId, 'bot', original.at + 2_000, change('priority', '1', '3')));
+  const bursts = detectBursts([...bulkEdit, ...undo]);
+  assert.deepEqual(bursts.map((burst) => [burst.startedAt, burst.endedAt]), [[3_000, 3_400], [1_000, 1_400]]);
+});
+
 test('restores untouched fields and leaves later edits alone', () => {
   const history = [
     ...bulkEdit,
@@ -65,10 +73,24 @@ test('tells a restored burst from an open one and recognises its undo', () => {
   assert.equal(reverses(undoPlan, originalPlan), true);
 });
 
-test('encodes old values for Jira and refuses fields it cannot edit', () => {
+test('picks how each field goes back and refuses what it cannot restore', () => {
   const numbers = new Set(['customfield_1']);
-  assert.deepEqual(previousValue(change('assignee', 'abc', 'def'), numbers), { accountId: 'abc' });
-  assert.equal(previousValue(change('assignee', null, 'def'), numbers), null);
-  assert.equal(previousValue(change('customfield_1', '5', '8'), numbers), 5);
-  assert.equal(previousValue(change('status', '1', '3'), numbers), undefined);
+  const action = (fieldId: string, from: string | null) => restoreAction(change(fieldId, from, 'x'), numbers);
+  assert.deepEqual(action('assignee', 'abc'), { via: 'edit', value: { accountId: 'abc' } });
+  assert.deepEqual(action('customfield_1', '5'), { via: 'edit', value: 5 });
+  assert.deepEqual(action('status', '10001'), { via: 'transition', statusId: '10001' });
+  assert.deepEqual(action('description', null), { via: 'wiki', value: null });
+  assert.equal(action('resolution', '1'), undefined);
+});
+
+test('round-trips a burst id and rejects anything else', () => {
+  const ref = { authorId: '712020:ab-cd', startedAt: 1, endedAt: 2 };
+  assert.deepEqual(parseBurstId(toBurstId(ref)), ref);
+  assert.throws(() => parseBurstId('DEMO-1'));
+});
+
+test('reads a field emptied by Jira as empty, not as an inherited method', () => {
+  const cleared = toFieldChange({ field: 'resolution', from: '1', fromString: 'Done' });
+  assert.equal(cleared.to, null);
+  assert.equal(cleared.toText, null);
 });

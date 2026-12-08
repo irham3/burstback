@@ -21,14 +21,27 @@ function toBurst(run: HistoryEntry[]): Burst {
   };
 }
 
+interface Run {
+  entries: HistoryEntry[];
+  written: Set<string>;
+}
+
+/**
+ * A bulk change writes each field of a work item once. Writing it again is a correction or an undo,
+ * so it starts a run of its own instead of stretching the one it answers.
+ */
 function splitIntoRuns(entries: HistoryEntry[], maxGapMs: number): HistoryEntry[][] {
-  const runs: HistoryEntry[][] = [];
+  const runs: Run[] = [];
   for (const entry of [...entries].sort((a, b) => a.at - b.at)) {
-    const run = runs[runs.length - 1];
-    if (run && entry.at - run[run.length - 1].at <= maxGapMs) run.push(entry);
-    else runs.push([entry]);
+    const keys = entry.items.map((item) => `${entry.issueId}:${item.fieldId}`);
+    let run = runs.find(
+      (open) => entry.at - open.entries[open.entries.length - 1].at <= maxGapMs && !keys.some((key) => open.written.has(key)),
+    );
+    if (!run) runs.push((run = { entries: [], written: new Set() }));
+    run.entries.push(entry);
+    for (const key of keys) run.written.add(key);
   }
-  return runs;
+  return runs.map((run) => run.entries);
 }
 
 /** Finds runs of changes by one person or rule that hit many work items in a short time, newest first. */

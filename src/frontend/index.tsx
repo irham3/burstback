@@ -37,7 +37,8 @@ const App = () => {
         <Heading size="medium">Bursts of changes</Heading>
         <Text>
           Many work items changed by one person or rule within moments. Review a burst to see what can be put back. Fields edited
-          since then are left as they are.
+          since then are left as they are. While BurstBack is installed, a new burst also sends an email to the person who made it
+          and to the project lead.
         </Text>
         {error && <SectionMessage appearance="error" title="BurstBack could not load">{error}</SectionMessage>}
         {!list && !error && <Spinner label="Reading recent history" />}
@@ -48,7 +49,8 @@ const App = () => {
         )}
         {list && list.incidents.length === 0 && (
           <SectionMessage appearance="success" title="No bursts found">
-            Nothing changed five or more work items at once in the last {list.days} days.
+            Nothing changed five or more work items at once in the last {list.days} days. To see BurstBack work, bulk edit a
+            field on a few work items and select Check again.
           </SectionMessage>
         )}
         {list && list.incidents.length > 0 && <IncidentTable incidents={list.incidents} onReview={setSelected} />}

@@ -49,9 +49,22 @@ export function buildRestorePlan(
       else touchesByField.set(key, [{ entry, change }]);
     }
   }
-  return [...touchesByField.values()]
+  const steps = [...touchesByField.values()]
     .map((touches) => planField(touches, burst, canEdit))
     .filter((step): step is RestoreStep => step !== null);
+  return followStatus(steps);
+}
+
+/** Resolution cannot be edited, but the workflow clears it when the status goes back. */
+function followStatus(steps: RestoreStep[]): RestoreStep[] {
+  const moving = new Set(
+    steps.filter((step) => step.kind === 'restore' && step.change.fieldId === 'status').map((step) => step.issueId),
+  );
+  return steps.map((step) =>
+    step.kind === 'manual' && step.change.fieldId === 'resolution' && !valueBefore(step.change) && moving.has(step.issueId)
+      ? { ...step, kind: 'follows' }
+      : step,
+  );
 }
 
 export function stateOf(steps: RestoreStep[]): BurstState {
