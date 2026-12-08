@@ -32,7 +32,7 @@ be missed; they still appear on the project page.
 ## Rovo agent and MCP tools
 
 The BurstBack agent and the app's MCP tools share three actions: list bursts, preview a restore, and
-restore up to 10 work items per call. They run as the person asking, so they can never edit more than that
+restore up to 50 work items per call. They run as the person asking, so they can never edit more than that
 person can. A burst that only undid an earlier one is not restored from chat.
 
 ## Limits

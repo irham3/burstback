@@ -18,9 +18,10 @@ a few minutes before recording.
 | 10 | 1:34 | List of bursts with the "Undo of" row | The restore is recorded as its own burst, labelled, so nobody undoes the undo by accident. |
 | 11 | 1:48 | Earlier status and description burst, preview | It also moves statuses back through the workflow and restores descriptions. |
 | 12 | 2:02 | Alert email | When a burst happens, the person who made it and the project lead get one email. |
-| 13 | 2:16 | Rovo chat: ask, preview, confirm (record only once Rovo is enabled) | In Rovo you can ask what changed, see the plan, and confirm before anything is written. |
+| 13 | 2:16 | Rovo chat: ask, preview, one confirmation | In Rovo you can ask what changed, see the plan, and confirm before anything is written. |
 | 14 | 2:40 | Manifest: trigger, agent, MCP module | The same three actions are MCP tools, running with the caller's own permissions. |
 | 15 | 2:55 | Limits section of the README | It cannot bring back deleted items, comments or links, and it says so. |
 | 16 | 3:08 | BurstBack list | BurstBack: undo the damage, keep the work done since. |
 
-Cut row 13 if Rovo is not enabled. Do not show or describe anything that was not recorded working.
+Record on a site that has Rovo (a Forge demo site does). Cut row 14 unless the MCP tools have been called
+successfully. Do not show or describe anything that was not recorded working.

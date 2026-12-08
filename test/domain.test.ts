@@ -58,6 +58,7 @@ test('restores untouched fields and leaves later edits alone', () => {
   const plan = buildRestorePlan(detectBursts(history)[0], history, (item) => item.fieldId !== 'status');
   const kinds = Object.fromEntries(plan.map((step) => [step.issueId, step.kind]));
   assert.deepEqual(kinds, { 1: 'restore', 2: 'kept', 3: 'already', 4: 'kept', 5: 'kept' });
+  assert.equal(plan.find((step) => step.issueId === '5')?.laterEdit?.toText, '4');
 });
 
 test('tells a restored burst from an open one and recognises its undo', () => {

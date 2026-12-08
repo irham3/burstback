@@ -42,7 +42,8 @@ export interface RestoreStep {
   kind: StepKind;
   /** The field's value just before the burst and just after it. */
   change: FieldChange;
-  laterAuthorName: string | null;
+  /** For a kept field, the newest edit after the burst: who made it and what the field holds now. */
+  laterEdit: { authorName: string; toText: string | null } | null;
 }
 
 export interface IssueRef {
