@@ -39,6 +39,12 @@ test('a fast run over many work items is a burst, slow edits are not', () => {
   assert.deepEqual([bursts[0].authorId, bursts[0].startedAt, bursts[0].endedAt], ['bot', 1_000, 1_400]);
 });
 
+test('an undo made right after a burst is listed on its own', () => {
+  const undo = bulkEdit.map((original) => entry(original.issueId, 'bot', original.at + 2_000, change('priority', '1', '3')));
+  const bursts = detectBursts([...bulkEdit, ...undo]);
+  assert.deepEqual(bursts.map((burst) => [burst.startedAt, burst.endedAt]), [[3_000, 3_400], [1_000, 1_400]]);
+});
+
 test('restores untouched fields and leaves later edits alone', () => {
   const history = [
     ...bulkEdit,
