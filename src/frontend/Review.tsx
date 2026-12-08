@@ -5,7 +5,7 @@ import { call } from './call';
 import { KIND_APPEARANCE, KIND_LABEL, shown, status, when } from './format';
 
 const BATCH = 10;
-const KINDS: StepKind[] = ['restore', 'kept', 'manual', 'already'];
+const KINDS: StepKind[] = ['restore', 'follows', 'kept', 'manual', 'already'];
 
 const PlanTable = ({ rows }: { rows: PlanRow[] }) => (
   <DynamicTable
@@ -104,7 +104,7 @@ export const Review = ({ burst, onBack }: { burst: Incident; onBack: () => void 
       {rows && (
         <Stack space="space.150">
           <Inline space="space.100">
-            {KINDS.map((kind) => (
+            {KINDS.filter((kind) => rows.some((row) => row.kind === kind)).map((kind) => (
               <Lozenge key={kind} appearance={KIND_APPEARANCE[kind]}>
                 {KIND_LABEL[kind]}: {rows.filter((row) => row.kind === kind).length}
               </Lozenge>

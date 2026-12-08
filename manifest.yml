@@ -7,6 +7,14 @@ modules:
       render: native
       title: BurstBack
       icon: resource:icons;burstback.svg
+  trigger:
+    - key: burst-watch
+      function: alert-fn
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+        onError: IGNORE_AND_LOG
   rovo:agent:
     - key: burstback-agent
       name: BurstBack
@@ -77,6 +85,8 @@ modules:
           required: true
           description: The burstId returned by list-bursts.
   function:
+    - key: alert-fn
+      handler: alert.onIssueUpdated
     - key: resolver
       handler: index.handler
     - key: list-bursts-fn
@@ -107,3 +117,4 @@ permissions:
   scopes:
     - read:jira-work
     - write:jira-work
+    - storage:app

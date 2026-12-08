@@ -61,7 +61,9 @@ async function planFor(projectKey: string, burst: BurstRef, issueIds: string[]) 
 export async function previewRestore(projectKey: string, burst: BurstRef, issueIds: string[]): Promise<PlanRow[]> {
   const { issues, steps } = await planFor(projectKey, burst, issueIds);
   const keys = new Map(issues.map((issue) => [issue.id, issue.key]));
-  return steps.map((step) => ({ ...step, issueKey: keys.get(step.issueId) ?? step.issueId }));
+  return steps
+    .map((step) => ({ ...step, issueKey: keys.get(step.issueId) ?? step.issueId }))
+    .sort((a, b) => a.issueKey.localeCompare(b.issueKey, 'en', { numeric: true }));
 }
 
 async function restoreIssue(issue: IssueRef, steps: RestoreStep[], numberFields: Set<string>): Promise<IssueResult> {
@@ -89,10 +91,9 @@ async function restoreIssue(issue: IssueRef, steps: RestoreStep[], numberFields:
 
 export async function restoreBurst(projectKey: string, burst: BurstRef, issueIds: string[]): Promise<IssueResult[]> {
   const { issues, steps, numberFields } = await planFor(projectKey, burst, issueIds);
-  const results: IssueResult[] = [];
-  for (const issue of issues) {
-    const own = steps.filter((step) => step.issueId === issue.id && step.kind === 'restore');
-    if (own.length > 0) results.push(await restoreIssue(issue, own, numberFields));
-  }
-  return results;
+  const work = issues
+    .map((issue) => ({ issue, own: steps.filter((step) => step.issueId === issue.id && step.kind === 'restore') }))
+    .filter(({ own }) => own.length > 0);
+  // Work items are written side by side; the caller keeps each batch small enough for Jira's rate limits.
+  return Promise.all(work.map(({ issue, own }) => restoreIssue(issue, own, numberFields)));
 }
