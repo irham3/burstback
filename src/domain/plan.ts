@@ -27,7 +27,7 @@ function planField(touches: Touch[], burst: BurstRef, canEdit: (change: FieldCha
     issueId: entry.issueId,
     kind,
     change,
-    laterAuthorName: kind === 'kept' && later ? later.entry.authorName : null,
+    laterEdit: kind === 'kept' && later ? { authorName: later.entry.authorName, toText: later.change.toText } : null,
   };
 }
 

@@ -31,7 +31,11 @@ const PlanTable = ({ rows }: { rows: PlanRow[] }) => (
           content: (
             <Stack space="space.025">
               <Lozenge appearance={KIND_APPEARANCE[row.kind]}>{KIND_LABEL[row.kind]}</Lozenge>
-              {row.laterAuthorName && <Text size="small">by {row.laterAuthorName}</Text>}
+              {row.laterEdit && (
+                <Text size="small">
+                  Now {shown(row.laterEdit.toText)}, by {row.laterEdit.authorName}
+                </Text>
+              )}
               {row.kind === 'restore' && row.change.fieldId === 'description' && (
                 <Text size="small">Formatting may differ</Text>
               )}
