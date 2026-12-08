@@ -11,6 +11,10 @@ wrong), previews what can be put back, and restores it without overwriting anyth
    later), or flag it for a manual fix.
 4. Writes as the signed-in user, so Jira's permissions apply.
 
+## Rovo agent and MCP tools
+
+The BurstBack agent and the app's MCP tools share three actions: list bursts, preview a restore, and restore up to 10 work items per call. They run as the person asking, so they can never edit more than that person can. A burst that only undid an earlier one is not restored from chat.
+
 ## Limits
 
 - Restores summary, priority, assignee, due date, labels, number fields, status and description.

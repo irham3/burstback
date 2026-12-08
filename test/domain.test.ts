@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { detectBursts } from '../src/domain/bursts.ts';
 import { buildRestorePlan, reverses, stateOf } from '../src/domain/plan.ts';
 import type { FieldChange, HistoryEntry } from '../src/domain/types.ts';
+import { parseBurstId, toBurstId } from '../src/domain/burstId.ts';
 import { restoreAction } from '../src/domain/values.ts';
 
 const change = (fieldId: string, from: string | null, to: string | null): FieldChange => ({
@@ -73,4 +74,10 @@ test('picks how each field goes back and refuses what it cannot restore', () => 
   assert.deepEqual(action('status', '10001'), { via: 'transition', statusId: '10001' });
   assert.deepEqual(action('description', null), { via: 'wiki', value: null });
   assert.equal(action('resolution', '1'), undefined);
+});
+
+test('round-trips a burst id and rejects anything else', () => {
+  const ref = { authorId: '712020:ab-cd', startedAt: 1, endedAt: 2 };
+  assert.deepEqual(parseBurstId(toBurstId(ref)), ref);
+  assert.throws(() => parseBurstId('DEMO-1'));
 });
