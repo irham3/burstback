@@ -1,0 +1,32 @@
+{
+  "name": "burstback",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Jira app that finds bursts of bulk changes and puts them back without overwriting later edits.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "forge": "forge",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.test.json",
+    "lint": "eslint .",
+    "test": "node --test test/*.test.ts",
+    "check": "npm run typecheck && npm run lint && npm test && forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@forge/cli": "^16.1.0",
+    "@types/node": "^24.19.4",
+    "@types/react": "^18.3.32",
+    "eslint": "^10.14.0",
+    "node": "^24.23.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

@@ -1,0 +1,143 @@
+import { asUser, route, type Route } from '@forge/api';
+import type { HistoryEntry, IssueRef } from '../domain/types';
+
+const PROJECT_KEY = /^[A-Z][A-Z0-9_]*$/;
+const SEARCH_PAGE = 100;
+const HISTORY_PAGE = 1000;
+export const MAX_ISSUES = 500;
+
+interface JiraResponse {
+  ok: boolean;
+  status: number;
+  json(): Promise<unknown>;
+}
+
+interface SearchPage {
+  issues: { id: string; fields: { summary?: string }; key: string }[];
+  nextPageToken?: string;
+}
+
+interface HistoryPage {
+  issueChangeLogs: {
+    issueId: string;
+    changeHistories: {
+      id: string;
+      created: number | string;
+      author?: { accountId?: string; displayName?: string };
+      items: {
+        field: string;
+        fieldId?: string;
+        from: string | null;
+        fromString: string | null;
+        to: string | null;
+        toString: string | null;
+      }[];
+    }[];
+  }[];
+  nextPageToken?: string;
+}
+
+const jsonRequest = (method: string, body: unknown) => ({
+  method,
+  headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+/** Every call runs as the current user, so Jira's own permissions decide what can be read and edited. */
+async function call(path: Route, init?: ReturnType<typeof jsonRequest>): Promise<JiraResponse> {
+  return asUser().requestJira(path, init);
+}
+
+async function readJson<T>(response: JiraResponse, what: string): Promise<T> {
+  if (!response.ok) throw new Error(`Jira refused to ${what} (HTTP ${response.status}).`);
+  return (await response.json()) as T;
+}
+
+async function search(jql: string, limit: number): Promise<{ issues: IssueRef[]; truncated: boolean }> {
+  const issues: IssueRef[] = [];
+  let nextPageToken: string | undefined;
+  do {
+    const body = { jql, fields: ['summary'], maxResults: SEARCH_PAGE, nextPageToken };
+    const page = await readJson<SearchPage>(await call(route`/rest/api/3/search/jql`, jsonRequest('POST', body)), 'search work items');
+    issues.push(...page.issues.map((issue) => ({ id: issue.id, key: issue.key, summary: issue.fields.summary ?? '' })));
+    nextPageToken = page.nextPageToken;
+  } while (nextPageToken && issues.length < limit);
+  return { issues, truncated: Boolean(nextPageToken) };
+}
+
+function projectClause(projectKey: string): string {
+  if (!PROJECT_KEY.test(projectKey)) throw new Error('Invalid project key.');
+  return `project = "${projectKey}"`;
+}
+
+export function findRecentlyUpdated(projectKey: string, days: number) {
+  return search(`${projectClause(projectKey)} AND updated >= -${days}d ORDER BY updated DESC`, MAX_ISSUES);
+}
+
+/** Looks ids up inside the project, which also drops any id that belongs somewhere else. */
+export async function findByIds(projectKey: string, issueIds: string[]): Promise<IssueRef[]> {
+  if (!issueIds.every((id) => /^\d+$/.test(id))) throw new Error('Invalid work item id.');
+  if (issueIds.length === 0) return [];
+  const { issues } = await search(`${projectClause(projectKey)} AND id in (${issueIds.join(',')})`, MAX_ISSUES);
+  return issues;
+}
+
+/** Jira returns epoch numbers here, in seconds or milliseconds, or an ISO string. */
+function toMillis(created: number | string): number {
+  if (typeof created === 'string') return Date.parse(created);
+  return created < 1e12 ? created * 1000 : created;
+}
+
+export async function fetchHistory(issueIds: string[], since: number): Promise<HistoryEntry[]> {
+  // Keyed by id because the bulk endpoint can repeat a record across pages.
+  const entries = new Map<string, HistoryEntry>();
+  if (issueIds.length === 0) return [];
+  let nextPageToken: string | undefined;
+  do {
+    const body = { issueIdsOrKeys: issueIds, maxResults: HISTORY_PAGE, nextPageToken };
+    const page = await readJson<HistoryPage>(
+      await call(route`/rest/api/3/changelog/bulkfetch`, jsonRequest('POST', body)),
+      'read work item history',
+    );
+    for (const log of page.issueChangeLogs) {
+      for (const history of log.changeHistories) {
+        const at = toMillis(history.created);
+        if (at < since || !history.author?.accountId) continue;
+        entries.set(history.id, {
+          id: history.id,
+          issueId: String(log.issueId),
+          authorId: history.author.accountId,
+          authorName: history.author.displayName ?? 'Unknown user',
+          at,
+          items: history.items.map((item) => ({
+            fieldId: item.fieldId ?? item.field,
+            fieldName: item.field,
+            from: item.from,
+            fromText: item.fromString,
+            to: item.to,
+            toText: item.toString,
+          })),
+        });
+      }
+    }
+    nextPageToken = page.nextPageToken;
+  } while (nextPageToken);
+  return [...entries.values()];
+}
+
+export async function findNumberFields(): Promise<Set<string>> {
+  const fields = await readJson<{ id: string; schema?: { type?: string; custom?: string } }[]>(
+    await call(route`/rest/api/3/field`),
+    'list fields',
+  );
+  return new Set(fields.filter((field) => field.schema?.custom && field.schema.type === 'number').map((field) => field.id));
+}
+
+/** Returns Jira's explanation when the edit is refused, or null when it worked. */
+export async function editIssue(issueId: string, fields: Record<string, unknown>): Promise<string | null> {
+  const response = await call(route`/rest/api/3/issue/${issueId}`, jsonRequest('PUT', { fields }));
+  if (response.ok) return null;
+  const body = (await response.json().catch(() => ({}))) as { errorMessages?: string[]; errors?: Record<string, string> };
+  const reasons = [...(body.errorMessages ?? []), ...Object.values(body.errors ?? {})];
+  return reasons.join(' ') || `Jira refused the edit (HTTP ${response.status}).`;
+}

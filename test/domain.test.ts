@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { detectBursts } from '../src/domain/bursts.ts';
+import { buildRestorePlan, reverses, stateOf } from '../src/domain/plan.ts';
+import type { FieldChange, HistoryEntry } from '../src/domain/types.ts';
+import { previousValue } from '../src/domain/values.ts';
+
+const change = (fieldId: string, from: string | null, to: string | null): FieldChange => ({
+  fieldId,
+  fieldName: fieldId,
+  from,
+  fromText: from,
+  to,
+  toText: to,
+});
+
+let nextId = 0;
+const entry = (issueId: string, authorId: string, at: number, item: FieldChange): HistoryEntry => ({
+  id: String(nextId++),
+  issueId,
+  authorId,
+  authorName: authorId,
+  at,
+  items: [item],
+});
+
+const bulkEdit = ['1', '2', '3', '4', '5'].map((issueId, index) =>
+  entry(issueId, 'bot', 1_000 + index * 100, change('priority', '3', '1')),
+);
+
+test('a fast run over many work items is a burst, slow edits are not', () => {
+  const slow = ['1', '2', '3', '4', '5'].map((issueId, index) =>
+    entry(issueId, 'ana', index * 600_000, change('summary', 'a', 'b')),
+  );
+  const bursts = detectBursts([...slow, ...bulkEdit]);
+  assert.equal(bursts.length, 1);
+  assert.deepEqual([bursts[0].authorId, bursts[0].startedAt, bursts[0].endedAt], ['bot', 1_000, 1_400]);
+});
+
+test('restores untouched fields and leaves later edits alone', () => {
+  const history = [
+    ...bulkEdit,
+    entry('2', 'ana', 5_000, change('priority', '1', '2')),
+    entry('3', 'ana', 5_000, change('priority', '1', '3')),
+    // The bulk editor corrects one item by hand before the burst has gone quiet.
+    entry('5', 'bot', 1_450, change('priority', '1', '4')),
+    // Edited while the burst was still running.
+    entry('4', 'ana', 1_350, change('priority', '1', '2')),
+  ];
+  const plan = buildRestorePlan(detectBursts(history)[0], history, (item) => item.fieldId !== 'status');
+  const kinds = Object.fromEntries(plan.map((step) => [step.issueId, step.kind]));
+  assert.deepEqual(kinds, { 1: 'restore', 2: 'kept', 3: 'already', 4: 'kept', 5: 'kept' });
+});
+
+test('tells a restored burst from an open one and recognises its undo', () => {
+  const undo = ['1', '2', '3', '4', '5'].map((issueId, index) =>
+    entry(issueId, 'bot', 900_000 + index * 100, change('priority', '1', '3')),
+  );
+  const plan = (entries: HistoryEntry[], index: number) => buildRestorePlan(detectBursts(entries)[index], entries, () => true);
+  assert.equal(stateOf(plan(bulkEdit, 0)), 'open');
+
+  const history = [...bulkEdit, ...undo];
+  const [undoPlan, originalPlan] = [plan(history, 0), plan(history, 1)];
+  assert.equal(stateOf(originalPlan), 'restored');
+  assert.equal(reverses(undoPlan, originalPlan), true);
+});
+
+test('encodes old values for Jira and refuses fields it cannot edit', () => {
+  const numbers = new Set(['customfield_1']);
+  assert.deepEqual(previousValue(change('assignee', 'abc', 'def'), numbers), { accountId: 'abc' });
+  assert.equal(previousValue(change('assignee', null, 'def'), numbers), null);
+  assert.equal(previousValue(change('customfield_1', '5', '8'), numbers), 5);
+  assert.equal(previousValue(change('status', '1', '3'), numbers), undefined);
+});
