@@ -74,3 +74,7 @@ npm run forge -- install
 ```sh
 npm run check
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

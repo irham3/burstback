@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Jira app that finds bursts of bulk changes and puts them back without overwriting later edits.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "forge": "forge",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.test.json",
