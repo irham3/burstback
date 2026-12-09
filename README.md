@@ -29,11 +29,17 @@ When one actor changes five or more work items of a project within a minute, Bur
 and the project lead, at most once per ten minutes. Very small bursts that straddle two clock minutes can
 be missed; they still appear on the project page.
 
+The email goes out through Jira, so it needs the site's outgoing mail to be on. On a site where an admin
+turned it off, Jira refuses the notification and nothing is sent; the burst still shows on the project page.
+
 ## Rovo agent and MCP tools
 
 The BurstBack agent and the app's MCP tools share three actions: list bursts, preview a restore, and
 restore up to 50 work items per call. They run as the person asking, so they can never edit more than that
 person can. A burst that only undid an earlier one is not restored from chat.
+
+The tools are available to Rovo Studio agents. Using them from an outside MCP client is a Forge preview
+feature: a site admin turns it on under Connected apps, and each user then approves access with OAuth.
 
 ## Limits
 
