@@ -39,7 +39,8 @@ restore up to 50 work items per call. They run as the person asking, so they can
 person can. A burst that only undid an earlier one is not restored from chat.
 
 The tools are available to Rovo Studio agents. Using them from an outside MCP client is a Forge preview
-feature: a site admin turns it on under Connected apps, and each user then approves access with OAuth.
+feature: a site admin turns it on under Connected apps, and each user then approves access with OAuth. Checked on 2026-12-09 from an outside MCP client: `list-bursts` and
+`preview-restore` returned real data; `restore-burst` was not run there.
 
 ## Limits
 

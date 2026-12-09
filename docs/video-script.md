@@ -23,5 +23,5 @@ a few minutes before recording.
 | 15 | 2:55 | Limits section of the README | It cannot bring back deleted items, comments or links, and it says so. |
 | 16 | 3:08 | BurstBack list | BurstBack: undo the damage, keep the work done since. |
 
-Record on a site that has Rovo (a Forge demo site does). Cut row 14 unless the MCP tools have been called
-successfully. Do not show or describe anything that was not recorded working.
+Record on a site that has Rovo (a Forge demo site does). Row 14 may stay only as a manifest line: the MCP tools were called
+from an outside client (list and preview only), but that was not recorded. Do not show or describe anything that was not recorded working.
