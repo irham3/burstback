@@ -45,8 +45,10 @@ const summarise = (incident: Incident) => ({
   changedBy: incident.authorName,
   workItems: incident.issueIds.length,
   fields: incident.fieldNames,
-  status: incident.state,
-  isUndoOfEarlierBurst: incident.reversesStartedAt !== null,
+  // An undo's own state reads "open" (its writes could be reversed), which the agent repeats as "not restored yet".
+  ...(incident.reversesStartedAt === null
+    ? { status: incident.state }
+    : { status: 'undo', undoOfBurstStartedAt: new Date(incident.reversesStartedAt).toISOString() }),
 });
 
 export async function listBursts(payload: ActionPayload) {
