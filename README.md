@@ -41,6 +41,9 @@ person can. A burst that only undid an earlier one is not restored from chat.
 The tools are available to Rovo Studio agents. Using them from an outside MCP client is a Forge preview
 feature: a site admin turns it on under Connected apps, and each user then approves access with OAuth. Checked on 2026-12-09 from an outside MCP client on a production install: `list-bursts`, `preview-restore` and `restore-burst` all ran, and a 10 item burst came back with the two hand edits kept.
 
+For agents outside Atlassian there is an open-source skill, [`skills/burstback/SKILL.md`](skills/burstback/SKILL.md). Add it to
+your agent's skills: it explains how to connect and makes the agent preview and ask before it restores.
+
 ## Limits
 
 - Restores summary, priority, assignee, due date, labels, number fields, status and description.
