@@ -83,10 +83,26 @@ async function restoreIssue(issue: IssueRef, steps: RestoreStep[], numberFields:
   const errors: string[] = [];
   for (const write of writes) {
     const error = await write.run();
-    if (error) errors.push(error);
-    else restored += write.count;
+    if (!error) restored += write.count;
+    else if (write.count > 1) {
+      const retried = await editOneByOne(issue.id, fields);
+      restored += retried.restored;
+      errors.push(...retried.errors);
+    } else errors.push(error);
   }
   return { issueKey: issue.key, restored, error: errors.join(' ') || null };
+}
+
+/** Jira refuses a whole edit when one field is refused, so the fields are retried apart to restore the rest. */
+async function editOneByOne(issueId: string, fields: Record<string, unknown>) {
+  let restored = 0;
+  const errors: string[] = [];
+  for (const [fieldId, value] of Object.entries(fields)) {
+    const error = await editIssue(issueId, { [fieldId]: value });
+    if (error) errors.push(error);
+    else restored += 1;
+  }
+  return { restored, errors };
 }
 
 export async function restoreBurst(projectKey: string, burst: BurstRef, issueIds: string[]): Promise<IssueResult[]> {

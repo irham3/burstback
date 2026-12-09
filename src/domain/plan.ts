@@ -19,7 +19,8 @@ function planField(touches: Touch[], burst: BurstRef, canEdit: (change: FieldCha
   const { entry, change } = touches[written];
   if (valueBefore(change) === valueAfter(change)) return null;
 
-  const later = touches.slice(written + 1).pop();
+  // One change can list a field several times (a value per component or version); only another change counts as later.
+  const later = touches.slice(written + 1).filter((touch) => touch.entry.id !== entry.id).pop();
   let kind: RestoreStep['kind'] = canEdit(change) ? 'restore' : 'manual';
   if (later) kind = valueAfter(later.change) === valueBefore(change) ? 'already' : 'kept';
 
