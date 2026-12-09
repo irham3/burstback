@@ -72,6 +72,11 @@ test('tells a restored burst from an open one and recognises its undo', () => {
   const [undoPlan, originalPlan] = [plan(history, 0), plan(history, 1)];
   assert.equal(stateOf(originalPlan), 'restored');
   assert.equal(reverses(undoPlan, originalPlan), true);
+
+  // A hand fix made seconds before the undo joins its group; one stray write in ten still counts as an undo.
+  const stray = { ...undoPlan[0], issueId: '9' };
+  assert.equal(reverses([...undoPlan, ...undoPlan, stray], originalPlan), true);
+  assert.equal(reverses([...undoPlan, stray], originalPlan), false);
 });
 
 test('picks how each field goes back and refuses what it cannot restore', () => {
