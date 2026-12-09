@@ -42,10 +42,12 @@ async function notify(issueId: string, projectId: string, projectKey: string, ac
     body: JSON.stringify({
       subject: `BurstBack: bulk change in ${projectKey}`,
       textBody,
+      htmlBody: `<p>${textBody.split('\n\n').join('</p><p>')}</p>`,
       to: { users: recipients.map((accountId) => ({ accountId })) },
     }),
   });
-  console.log(`Burst alert for ${projectKey}: HTTP ${response.status}`);
+  const detail = response.ok ? '' : ` ${(await response.text()).slice(0, 300)}`;
+  console.log(`Burst alert for ${projectKey} to ${recipients.length} recipient(s): HTTP ${response.status}${detail}`);
 }
 
 export async function onIssueUpdated({ atlassianId, selfGenerated, issue }: UpdatedIssueEvent): Promise<void> {
