@@ -12,12 +12,14 @@ request in Jira's public tracker (JRACLOUD-80262), where Atlassian said in Augus
 
 ## What it does
 
-BurstBack finds bursts of changes in a project from Jira's own history, previews each old value, and
-restores them. A field edited after the burst is never overwritten. It restores status through the
-workflow, and descriptions, assignee, priority, labels, due date, summary and number fields. It emails the
-actor and project lead when a burst happens (on a site where outgoing mail is on), and offers the same
-actions to a Rovo agent and as MCP tools. Outside MCP clients can use the tools once a site admin enables
-them.
+BurstBack is undo for bulk edits, runaway automation rules and AI agents that change many work items at
+once. It finds each burst in Jira's own history, so nothing has to be set up before the mistake happens. It
+previews each old value and restores it, and a field someone edited after the burst is never overwritten.
+
+It restores status (when the workflow has a transition back), description, assignee, priority, labels, due
+date, summary and number fields. When one person or rule changes five or more work items within a minute, it
+emails them and the project lead (on a site where outgoing mail is on). The same actions are offered to a
+Rovo agent and as MCP tools; outside MCP clients can use the tools once a site admin enables them.
 
 ## How we built it
 
@@ -57,8 +59,8 @@ was created on 2026-12-08, after the submission period opened.
 ## Bonus prizes
 
 - **Best Agents.** The `burstback-agent` Rovo agent and three reusable `action` modules (list bursts, preview
-  a restore, restore a burst) that other agents can call. The agent finds a burst, shows the plan and waits
-  for a confirmation before it writes.
+  a restore, restore a burst) that other agents can call. The agent finds a burst and shows the plan;
+  the restore action is an `UPDATE` action, so Rovo asks the user to confirm before it writes.
 - **Best app with Atlassian MCP.** The `burstback-mcp` module exposes the same three actions as tools. Checked
   from an outside MCP client on a production install: list, preview and restore all ran.
 - Not entered: Teamwork Graph (the app does not use it) and Marketplace (the app is not listed).
@@ -68,11 +70,14 @@ was created on 2026-12-08, after the submission period opened.
 1. Open the installation link and install BurstBack on a Jira Cloud site you can administer.
 2. Open any project and select the **BurstBack** tab. On a project with many tabs it sits under **More** at
    the end of the tab row. On a project with a long history the first load can take about half a minute.
-3. Make a burst: bulk edit one field on five or more work items, or paste
+3. Make a burst with Jira's own bulk edit: in the project's work item list select five or more items, choose
+   **Bulk change**, **Edit fields**, and change **Priority**. Then open one of those items and change its
+   priority again by hand, to see a later edit kept.
+   Optional, for a bigger demo: paste
    [`scripts/demo-seed.js`](https://github.com/irham3/burstback/blob/main/scripts/demo-seed.js) into the browser
    console on the site (set `PROJECT` to your project key first). It creates 40 work items, breaks them, and
    fixes three by hand.
-4. Select **Check again**, then **Review** on the new burst. Three hand fixes show as kept. Select **Restore**.
+4. Select **Check again**, then **Review** on the new burst. The hand edit shows as kept. Select **Restore**.
 5. Rovo (the site needs Rovo): select **Ask Rovo**, pick the BurstBack agent and ask it to undo the newest
    burst in your project. It shows the plan first and restores only after you confirm.
 6. Alert email (optional): the site's outgoing mail must be on. The email goes to the person who made the
