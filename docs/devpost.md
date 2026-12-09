@@ -15,7 +15,7 @@ request in Jira's public tracker for years.
 BurstBack finds bursts of changes in a project from Jira's own history, previews each old value, and
 restores them. A field edited after the burst is never overwritten. It restores status through the
 workflow, and descriptions, assignee, priority, labels, due date, summary and number fields. It emails the
-actor and project lead when a burst happens, and offers the same actions to a Rovo agent and as MCP tools.
+actor and project lead when a burst happens, and offers the same actions to a Rovo agent and as MCP tools for Rovo Studio.
 
 ## How we built it
 
