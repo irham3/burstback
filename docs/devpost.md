@@ -62,7 +62,8 @@ was created on 2026-12-08, after the submission period opened.
   a restore, restore a burst) that other agents can call. The agent finds a burst and shows the plan;
   the restore action is an `UPDATE` action, so Rovo asks the user to confirm before it writes.
 - **Best app with Atlassian MCP.** The `burstback-mcp` module exposes the same three actions as tools. Checked
-  from an outside MCP client on a production install: list, preview and restore all ran.
+  from an outside MCP client on a production install: list, preview and restore all ran. The video shows
+  this run in MCP Inspector at 1:43.
   An open-source skill, [`skills/burstback/SKILL.md`](https://github.com/irham3/burstback/blob/main/skills/burstback/SKILL.md),
   teaches third-party agents to connect and to preview and ask before they restore.
 - Not entered: Teamwork Graph (the app does not use it) and Marketplace (the app is not listed).
