@@ -46,3 +46,36 @@ The hard part of undo is not writing the old value. It is knowing when not to.
 ## What's next
 
 Older than 7 days and larger than 500 work items, more field types, and Confluence.
+
+## Main technology requirement
+
+BurstBack is a Forge app (`manifest.yml`, app id `af215009-2776-4ac3-8161-3fd75d86bfea`) that integrates with
+Jira and Rovo. Modules: `jira:projectPage`, `trigger` (issue events), `rovo:agent`, `rovo:mcp`, three `action`
+modules, and functions. It uses Forge key-value storage and calls no service outside Atlassian. The project
+was created on 2026-12-08, after the submission period opened.
+
+## Bonus prizes
+
+- **Best Agents.** The `burstback-agent` Rovo agent and three reusable `action` modules (list bursts, preview
+  a restore, restore a burst) that other agents can call. The agent finds a burst, shows the plan and waits
+  for a confirmation before it writes.
+- **Best app with Atlassian MCP.** The `burstback-mcp` module exposes the same three actions as tools. Checked
+  from an outside MCP client on a production install: list, preview and restore all ran.
+- Not entered: Teamwork Graph (the app does not use it) and Marketplace (the app is not listed).
+
+## Testing instructions for judges
+
+1. Open the installation link and install BurstBack on a Jira Cloud site you can administer.
+2. Open any project and select the **BurstBack** tab.
+3. Make a burst: bulk edit one field on five or more work items, or paste `scripts/demo-seed.js` into the
+   browser console on the site (set `PROJECT` first). It creates 40 work items, breaks them, and fixes three by hand.
+4. Select **Check again**, then **Review** on the new burst. Three hand fixes show as kept. Select **Restore**.
+5. Rovo: open Rovo chat, choose the BurstBack agent and ask it to list recent bursts. It previews first and
+   restores only after you confirm.
+6. Alert email (optional): the site's outgoing mail must be on. The email goes to the person who made the
+   burst and to the project lead.
+7. Outside MCP client (optional): a site admin enables "Expose tools to MCP-compatible apps" under Connected
+   apps, BurstBack, then the user approves access with OAuth. Endpoint:
+   `https://mcp.atlassian.com/forge/af215009-2776-4ac3-8161-3fd75d86bfea`.
+
+No other configuration or integration is needed.
