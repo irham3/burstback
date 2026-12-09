@@ -81,7 +81,11 @@ const mirrors = (step: RestoreStep, other: RestoreStep): boolean =>
   valueBefore(step.change) === valueAfter(other.change) &&
   valueAfter(step.change) === valueBefore(other.change);
 
-/** True when every write in `steps` takes a field in `earlier` back to where it was. */
+/**
+ * True when nearly every write in `steps` takes a field in `earlier` back to where it was. A few hand edits made
+ * within a minute of the undo land in the same group, so a strict "every write" would miss a real undo.
+ */
 export function reverses(steps: RestoreStep[], earlier: RestoreStep[]): boolean {
-  return steps.length > 0 && steps.every((step) => earlier.some((other) => mirrors(step, other)));
+  const mirrored = steps.filter((step) => earlier.some((other) => mirrors(step, other))).length;
+  return steps.length > 0 && mirrored * 10 >= steps.length * 9;
 }
