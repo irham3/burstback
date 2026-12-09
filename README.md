@@ -4,6 +4,8 @@ BurstBack is a Jira app for the minute after something changes far too much: a b
 filter, an automation rule that ran away, an agent that misunderstood. It finds the burst, shows what each
 value was, and puts it back without overwriting anything edited since.
 
+[Demo video (2:19)](https://youtu.be/2JNjAlLAFkg)
+
 ## Try it
 
 1. Open a project and select the **BurstBack** tab.
