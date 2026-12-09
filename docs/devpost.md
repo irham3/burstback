@@ -8,14 +8,16 @@
 
 A bulk edit on the wrong filter takes seconds. Putting it right takes an afternoon of reading history one
 work item at a time, while colleagues keep editing the same items. "Undo bulk change" has been an open
-request in Jira's public tracker for years.
+request in Jira's public tracker (JRACLOUD-80262), where Atlassian said in August 2024 it would not build it soon.
 
 ## What it does
 
 BurstBack finds bursts of changes in a project from Jira's own history, previews each old value, and
 restores them. A field edited after the burst is never overwritten. It restores status through the
 workflow, and descriptions, assignee, priority, labels, due date, summary and number fields. It emails the
-actor and project lead when a burst happens, and offers the same actions to a Rovo agent and as MCP tools for Rovo Studio.
+actor and project lead when a burst happens (on a site where outgoing mail is on), and offers the same
+actions to a Rovo agent and as MCP tools. Outside MCP clients can use the tools once a site admin enables
+them.
 
 ## How we built it
 
@@ -33,7 +35,9 @@ external services.
 ## Accomplishments
 
 On a test site: a 200 item burst was detected, previewed and restored; a 40 item burst with three hand
-fixes kept all three.
+fixes kept all three. On a production install, an outside MCP client listed bursts, previewed a restore
+and ran it on a 10 item burst that changed status, description and priority: 28 fields came back, and the
+two fields edited by hand afterwards stayed as they were. The alert email reached the inbox with its text.
 
 ## What we learned
 
