@@ -96,12 +96,13 @@ export async function fetchHistory(issueIds: string[], since: number): Promise<H
     for (const log of page.issueChangeLogs) {
       for (const history of log.changeHistories) {
         const at = toMillis(history.created);
-        if (at < since || !history.author?.accountId) continue;
+        if (at < since) continue;
+        // Kept even without an author: a workflow or system edit after a burst must still block the restore.
         entries.set(history.id, {
           id: history.id,
           issueId: String(log.issueId),
-          authorId: history.author.accountId,
-          authorName: history.author.displayName ?? 'Unknown user',
+          authorId: history.author?.accountId ?? '',
+          authorName: history.author?.displayName ?? 'Jira',
           at,
           items: history.items.map(toFieldChange),
         });

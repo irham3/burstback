@@ -100,3 +100,21 @@ test('reads a field emptied by Jira as empty, not as an inherited method', () =>
   assert.equal(cleared.to, null);
   assert.equal(cleared.toText, null);
 });
+
+test('an edit with no author after a burst still keeps the field, and never forms a burst itself', () => {
+  const burst = detectBursts(bulkEdit)[0];
+  const system = entry('1', '', 5_000, change('priority', '1', '2'));
+  const steps = buildRestorePlan(burst, [...bulkEdit, system], () => true);
+  assert.equal(steps.find((step) => step.issueId === '1')?.kind, 'kept');
+  const systemRun = ['1', '2', '3', '4', '5'].map((issueId, index) => entry(issueId, '', 9_000 + index, change('labels', 'a', 'b')));
+  assert.equal(detectBursts(systemRun).length, 0);
+});
+
+test('a field listed twice in one change is not read as a later edit', () => {
+  const twice: HistoryEntry = {
+    ...entry('9', 'bot', 1_200, change('components', 'x', null)),
+    items: [change('components', 'x', null), change('components', 'y', null)],
+  };
+  const steps = buildRestorePlan(detectBursts(bulkEdit)[0], [...bulkEdit, twice], () => true);
+  assert.equal(steps.find((step) => step.issueId === '9')?.kind, 'restore');
+});

@@ -46,8 +46,8 @@ async function notify(issueId: string, projectId: string, projectKey: string, ac
       to: { users: recipients.map((accountId) => ({ accountId })) },
     }),
   });
-  const detail = response.ok ? '' : ` ${(await response.text()).slice(0, 300)}`;
-  console.log(`Burst alert for ${projectKey} to ${recipients.length} recipient(s): HTTP ${response.status}${detail}`);
+  // Only the status: Jira's error body can name the recipients, and logs should not.
+  console.log(`Burst alert for ${projectKey} to ${recipients.length} recipient(s): HTTP ${response.status}`);
 }
 
 export async function onIssueUpdated({ atlassianId, selfGenerated, issue }: UpdatedIssueEvent): Promise<void> {

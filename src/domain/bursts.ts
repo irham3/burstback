@@ -47,7 +47,8 @@ function splitIntoRuns(entries: HistoryEntry[], maxGapMs: number): HistoryEntry[
 /** Finds runs of changes by one person or rule that hit many work items in a short time, newest first. */
 export function detectBursts(entries: HistoryEntry[], rules: BurstRules = DEFAULT_RULES): Burst[] {
   const byAuthor = new Map<string, HistoryEntry[]>();
-  for (const entry of entries) {
+  // Changes with no author cannot be named or restored as one person's burst.
+  for (const entry of entries.filter((candidate) => candidate.authorId !== '')) {
     const own = byAuthor.get(entry.authorId);
     if (own) own.push(entry);
     else byAuthor.set(entry.authorId, [entry]);
