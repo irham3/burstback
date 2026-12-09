@@ -66,12 +66,13 @@ was created on 2026-12-08, after the submission period opened.
 ## Testing instructions for judges
 
 1. Open the installation link and install BurstBack on a Jira Cloud site you can administer.
-2. Open any project and select the **BurstBack** tab.
+2. Open any project and select the **BurstBack** tab. On a project with many tabs it sits under **More** at
+   the end of the tab row. On a project with a long history the first load can take about half a minute.
 3. Make a burst: bulk edit one field on five or more work items, or paste `scripts/demo-seed.js` into the
    browser console on the site (set `PROJECT` first). It creates 40 work items, breaks them, and fixes three by hand.
 4. Select **Check again**, then **Review** on the new burst. Three hand fixes show as kept. Select **Restore**.
-5. Rovo: open Rovo chat, choose the BurstBack agent and ask it to list recent bursts. It previews first and
-   restores only after you confirm.
+5. Rovo (the site needs Rovo): select **Ask Rovo**, pick the BurstBack agent and ask it to undo the newest
+   burst in your project. It shows the plan first and restores only after you confirm.
 6. Alert email (optional): the site's outgoing mail must be on. The email goes to the person who made the
    burst and to the project lead.
 7. Outside MCP client (optional): a site admin enables "Expose tools to MCP-compatible apps" under Connected
