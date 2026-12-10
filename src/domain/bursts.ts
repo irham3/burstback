@@ -18,6 +18,7 @@ function toBurst(run: HistoryEntry[]): Burst {
     endedAt: run[run.length - 1].at,
     issueIds: [...new Set(run.map((entry) => entry.issueId))],
     fieldNames: [...new Set(run.flatMap((entry) => entry.items.map((item) => item.fieldName)))],
+    entryIds: run.map((entry) => entry.id),
   };
 }
 

@@ -24,7 +24,11 @@
   const project = await send('GET', `/rest/api/3/project/${encodeURIComponent(PROJECT)}`);
   const type = project.issueTypes.find((candidate) => !candidate.subtask && candidate.name !== 'Epic');
   const priorities = await send('GET', '/rest/api/3/priority');
-  const priority = (name) => ({ id: priorities.find((candidate) => candidate.name === name).id });
+  // Sites that renamed their priorities still get three different ones, picked from highest to lowest.
+  const fallback = { Highest: 0, Medium: Math.floor(priorities.length / 2), Low: priorities.length - 1 };
+  const priority = (name) => ({
+    id: (priorities.find((candidate) => candidate.name === name) ?? priorities[fallback[name]]).id,
+  });
 
   const { issues } = await send('POST', '/rest/api/3/issue/bulk', {
     issueUpdates: Array.from({ length: COUNT }, (_, n) => ({

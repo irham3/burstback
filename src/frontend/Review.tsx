@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, DynamicTable, Heading, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Text } from '@forge/react';
+import { Button, Checkbox, DynamicTable, Heading, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Text } from '@forge/react';
 import type { Incident, IssueResult, PlanRow, StepKind } from '../domain/types';
 import { call } from './call';
 import { KIND_APPEARANCE, KIND_LABEL, shown, status, when } from './format';
@@ -37,7 +37,7 @@ const PlanTable = ({ rows }: { rows: PlanRow[] }) => (
                 </Text>
               )}
               {row.kind === 'restore' && row.change.fieldId === 'description' && (
-                <Text size="small">Formatting may differ</Text>
+                <Text size="small">Panels, mentions and media may come back as plain text</Text>
               )}
             </Stack>
           ),
@@ -52,6 +52,8 @@ export const Review = ({ burst, onBack }: { burst: Incident; onBack: () => void 
   const [results, setResults] = useState<IssueResult[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  const [confirming, setConfirming] = useState(false);
 
   const load = useCallback(async () => {
     setRows(await call<PlanRow[]>('getPlan', { burst, issueIds: burst.issueIds }));
@@ -63,24 +65,37 @@ export const Review = ({ burst, onBack }: { burst: Incident; onBack: () => void 
     load().catch(fail);
   }, [load]);
 
-  const restore = async (issueIds: string[]) => {
+  const restore = async (issueIds: string[], fieldIds: string[]) => {
+    setConfirming(false);
     setError(null);
     setResults([]);
     try {
       for (let start = 0; start < issueIds.length; start += BATCH) {
         setProgress(`Restoring ${start} of ${issueIds.length} work items`);
-        const batch = await call<IssueResult[]>('restore', { burst, issueIds: issueIds.slice(start, start + BATCH) });
+        const batch = await call<IssueResult[]>('restore', { burst, fieldIds, issueIds: burst.issueIds, batch: issueIds.slice(start, start + BATCH) });
         setResults((done) => [...done, ...batch]);
       }
-      await load();
     } catch (caught) {
       fail(caught);
-    } finally {
-      setProgress(null);
     }
+    // Reloaded even after a failure, so the table shows what did get written.
+    await load().catch(fail);
+    setProgress(null);
   };
 
-  const toRestore = (rows ?? []).filter((row) => row.kind === 'restore');
+  const restorable = (rows ?? []).filter((row) => row.kind === 'restore');
+  const fields = [...new Map(restorable.map((row) => [row.change.fieldId, row.change.fieldName]))];
+  const toRestore = restorable.filter((row) => !excluded.has(row.change.fieldId));
+  const chosen = fields.map(([id]) => id).filter((id) => !excluded.has(id));
+  const toggle = (fieldId: string) => {
+    setConfirming(false);
+    setExcluded((current) => {
+      const next = new Set(current);
+      if (!next.delete(fieldId)) next.add(fieldId);
+      return next;
+    });
+  };
+  const editedAgainBySameAuthor = (rows ?? []).some((row) => row.laterEdit?.authorName === burst.authorName);
   const targets = [...new Set(toRestore.map((row) => row.issueId))];
   const failed = results.filter((result) => result.error);
   const restored = results.reduce((total, result) => total + result.restored, 0);
@@ -114,14 +129,35 @@ export const Review = ({ burst, onBack }: { burst: Incident; onBack: () => void 
               </Lozenge>
             ))}
           </Inline>
+          {editedAgainBySameAuthor && (
+            <SectionMessage appearance="information" title="Changed again by the same person">
+              If that was a later burst, restore the newest one first, then come back to this one.
+            </SectionMessage>
+          )}
+          {(fields.length > 1 || chosen.length < fields.length) && (
+            <Inline space="space.150" shouldWrap>
+              {fields.map(([id, name]) => (
+                <Checkbox
+                  key={id}
+                  label={name}
+                  isChecked={!excluded.has(id)}
+                  isDisabled={progress !== null}
+                  onChange={() => toggle(id)}
+                />
+              ))}
+            </Inline>
+          )}
           <Inline space="space.100" alignBlock="center">
             <Button
-              appearance="primary"
+              appearance={confirming ? 'danger' : 'primary'}
               isDisabled={progress !== null || targets.length === 0}
-              onClick={() => void restore(targets)}
+              onClick={() => (confirming ? void restore(targets, chosen) : setConfirming(true))}
             >
-              Restore {toRestore.length} changes on {targets.length} work items
+              {confirming ? 'Confirm: restore' : 'Restore'} {toRestore.length} changes on {targets.length} work items
             </Button>
+            {confirming && (
+              <Button appearance="subtle" onClick={() => setConfirming(false)}>Cancel</Button>
+            )}
             {progress && <Text>{progress}</Text>}
           </Inline>
           <PlanTable rows={rows} />

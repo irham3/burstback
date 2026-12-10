@@ -6,6 +6,8 @@ import { listIncidents, previewRestore, restoreBurst } from './service';
 interface ActionPayload {
   projectKey?: string;
   burstId?: string;
+  fields?: string;
+  skip?: number | string;
   context?: { jira?: { projectKey?: string } };
 }
 
@@ -29,9 +31,9 @@ async function findBurst(payload: ActionPayload) {
   const projectKey = projectFrom(payload);
   const { startedAt, endedAt, authorId } = parseBurstId(payload.burstId);
   const { incidents } = await listIncidents(projectKey);
-  const incident = incidents.find(
-    (candidate) => candidate.startedAt === startedAt && candidate.endedAt === endedAt && candidate.authorId === authorId,
-  );
+  // The end can move when a late workflow change joins the burst, so an exact match is preferred, not required.
+  const started = incidents.filter((candidate) => candidate.startedAt === startedAt && candidate.authorId === authorId);
+  const incident = started.find((candidate) => candidate.endedAt === endedAt) ?? started[0];
   if (!incident) throw new Error('That burst is not in the last 7 days of this project. List the bursts again.');
   const rows = await previewRestore(projectKey, incident, incident.issueIds);
   return { projectKey, incident, rows };
@@ -64,7 +66,8 @@ export async function previewBurst(payload: ActionPayload) {
     keptBecauseEditedLater: countOf(rows, 'kept'),
     alreadyBack: countOf(rows, 'already'),
     needsManualFix: countOf(rows, 'manual'),
-    changes: rows.slice(0, PREVIEW_ROWS).map((row) => ({
+    // What will not be restored comes first, so it is never among the rows cut off.
+    changes: [...rows].sort((a, b) => Number(a.kind === 'restore') - Number(b.kind === 'restore')).slice(0, PREVIEW_ROWS).map((row) => ({
       workItem: row.issueKey,
       field: row.change.fieldName,
       before: clip(row.change.fromText),
@@ -82,16 +85,36 @@ export async function restoreBurstBatch(payload: ActionPayload) {
   if (incident.reversesStartedAt !== null) {
     return { restoredFields: 0, message: 'This burst undid an earlier one. Restoring it would bring the mistake back, so use the BurstBack project page if that is really wanted.' };
   }
-  const pending = [...new Set(rows.filter((row) => row.kind === 'restore').map((row) => row.issueId))];
+  const only = wantedFields(payload, rows);
+  const skip = Math.max(0, Math.trunc(Number(payload.skip) || 0));
+  const restorable = rows.filter((row) => row.kind === 'restore' && (!only || only.has(row.change.fieldId)));
+  const pending = [...new Set(restorable.map((row) => row.issueId))].slice(skip);
+  if (pending.length === 0) return { restoredFields: 0, failed: [], workItemsLeft: 0, message: 'Nothing left to restore.' };
   const results = [];
   let handled = 0;
   do {
-    results.push(...(await restoreBurst(projectKey, incident, pending.slice(handled, handled + RESTORE_CHUNK))));
+    results.push(...(await restoreBurst(projectKey, incident, incident.issueIds, pending.slice(handled, handled + RESTORE_CHUNK), only)));
     handled += RESTORE_CHUNK;
   } while (handled < Math.min(pending.length, RESTORE_LIMIT) && Date.now() - startedCall < RESTORE_BUDGET_MS);
+  const failed = results.filter((result) => result.error);
   return {
     restoredFields: results.reduce((total, result) => total + result.restored, 0),
-    failed: results.filter((result) => result.error).map(({ issueKey, error }) => ({ workItem: issueKey, error })),
+    failed: failed.map(({ issueKey, error }) => ({ workItem: issueKey, error })),
     workItemsLeft: Math.max(0, pending.length - handled),
+    // Restored items drop out of the next plan; only the failed ones stay at its head.
+    nextSkip: skip + failed.length,
   };
+}
+
+/** Turns the field names a person used into field ids, refusing a name the burst does not have. */
+function wantedFields(payload: ActionPayload, rows: PlanRow[]): Set<string> | undefined {
+  const asked = (payload.fields ?? '').split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);
+  if (asked.length === 0) return undefined;
+  const wanted = new Set<string>();
+  for (const name of asked) {
+    const matches = rows.filter(({ change }) => [change.fieldName, change.fieldId].some((own) => own.toLowerCase() === name));
+    if (matches.length === 0) throw new Error(`This burst has no field called "${name}".`);
+    for (const row of matches) wanted.add(row.change.fieldId);
+  }
+  return wanted;
 }

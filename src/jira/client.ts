@@ -1,6 +1,7 @@
 import { asUser, route, type Route } from '@forge/api';
-import { toFieldChange, type RawHistoryItem } from '../domain/history';
+import { toFieldChanges, type RawHistoryItem } from '../domain/history';
 import type { HistoryEntry, IssueRef } from '../domain/types';
+import { CUSTOM_KINDS, type FieldKind } from '../domain/values';
 
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]*$/;
 const SEARCH_PAGE = 100;
@@ -10,6 +11,7 @@ export const MAX_ISSUES = 500;
 interface JiraResponse {
   ok: boolean;
   status: number;
+  headers: { get(name: string): string | null };
   json(): Promise<unknown>;
 }
 
@@ -37,9 +39,20 @@ const jsonRequest = (method: string, body: unknown) => ({
   body: JSON.stringify(body),
 });
 
-/** Every call runs as the current user, so Jira's own permissions decide what can be read and edited. */
+const RETRIES = 2;
+const LONGEST_WAIT_MS = 5_000;
+
+/**
+ * Every call runs as the current user, so Jira's own permissions decide what can be read and edited.
+ * A rate-limited call waits as long as Jira asks and tries again.
+ */
 async function call(path: Route, init?: ReturnType<typeof jsonRequest>): Promise<JiraResponse> {
-  return asUser().requestJira(path, init);
+  for (let attempt = 0; ; attempt += 1) {
+    const response: JiraResponse = await asUser().requestJira(path, init);
+    if (response.status !== 429 || attempt === RETRIES) return response;
+    const wait = Number(response.headers.get('retry-after')) * 1000 || 1000;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(wait, LONGEST_WAIT_MS)));
+  }
 }
 
 async function readJson<T>(response: JiraResponse, what: string): Promise<T> {
@@ -97,6 +110,8 @@ export async function fetchHistory(issueIds: string[], since: number): Promise<H
       for (const history of log.changeHistories) {
         const at = toMillis(history.created);
         if (at < since) continue;
+        const items = toFieldChanges(history.items);
+        if (items.length === 0) continue;
         // Kept even without an author: a workflow or system edit after a burst must still block the restore.
         entries.set(history.id, {
           id: history.id,
@@ -104,7 +119,7 @@ export async function fetchHistory(issueIds: string[], since: number): Promise<H
           authorId: history.author?.accountId ?? '',
           authorName: history.author?.displayName ?? 'Jira',
           at,
-          items: history.items.map(toFieldChange),
+          items,
         });
       }
     }
@@ -113,12 +128,19 @@ export async function fetchHistory(issueIds: string[], since: number): Promise<H
   return [...entries.values()];
 }
 
-export async function findNumberFields(): Promise<Set<string>> {
-  const fields = await readJson<{ id: string; schema?: { type?: string; custom?: string } }[]>(
+/** The custom fields BurstBack knows how to write. */
+export async function findFieldKinds(): Promise<Map<string, FieldKind>> {
+  const fields = await readJson<{ id: string; schema?: { custom?: string } }[]>(
     await call(route`/rest/api/3/field`),
     'list fields',
   );
-  return new Set(fields.filter((field) => field.schema?.custom && field.schema.type === 'number').map((field) => field.id));
+  const kinds: Record<string, FieldKind> = CUSTOM_KINDS;
+  return new Map(
+    fields.flatMap(({ id, schema }) => {
+      const type = schema?.custom?.split(':').pop();
+      return type && Object.hasOwn(kinds, type) ? [[id, kinds[type]] as const] : [];
+    }),
+  );
 }
 
 /** Jira's own explanation of a refused write, or null when it worked. */
@@ -129,21 +151,22 @@ async function refusal(response: JiraResponse): Promise<string | null> {
   return reasons.join(' ') || `Jira refused the change (HTTP ${response.status}).`;
 }
 
-export async function editIssue(issueId: string, fields: Record<string, unknown>): Promise<string | null> {
-  return refusal(await call(route`/rest/api/3/issue/${issueId}`, jsonRequest('PUT', { fields })));
+export async function editIssue(issueId: string, body: { fields: object; update: object }): Promise<string | null> {
+  return refusal(await call(route`/rest/api/3/issue/${issueId}`, jsonRequest('PUT', body)));
 }
 
-export async function editDescription(issueId: string, wikiText: string | null): Promise<string | null> {
-  const body = { fields: { description: wikiText } };
+/** Rich text goes through the version 2 API, which takes the wiki text that history keeps. */
+export async function editRichText(issueId: string, fieldId: string, wikiText: string | null): Promise<string | null> {
+  const body = { fields: { [fieldId]: wikiText } };
   return refusal(await call(route`/rest/api/2/issue/${issueId}`, jsonRequest('PUT', body)));
 }
 
 /** Moves a work item to a status through whichever transition leads there from where it is now. */
 export async function transitionTo(issueId: string, statusId: string): Promise<string | null> {
-  const { transitions } = await readJson<{ transitions: { id: string; to: { id: string } }[] }>(
-    await call(route`/rest/api/3/issue/${issueId}/transitions`),
-    'list transitions',
-  );
+  const response = await call(route`/rest/api/3/issue/${issueId}/transitions`);
+  const refused = await refusal(response);
+  if (refused) return refused;
+  const { transitions } = (await response.json()) as { transitions: { id: string; to: { id: string } }[] };
   const transition = transitions.find((candidate) => candidate.to.id === statusId);
   if (!transition) return 'The workflow has no transition back to the old status from here.';
   const body = { transition: { id: transition.id } };
