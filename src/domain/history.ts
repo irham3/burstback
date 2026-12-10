@@ -59,6 +59,9 @@ function toMultiValueChange(items: FieldChange[]): FieldChange {
  */
 const isEcho = (item: RawHistoryItem): boolean => item.field === 'Rank' || item.fieldId === 'child';
 
+/** Whether an update changed data. Creating a work item, for one, sends an update without any field. */
+export const changesData = (items: RawHistoryItem[] | undefined): boolean => !!items?.some((item) => !isEcho(item));
+
 /** The field changes of one history record, one per field, without echoes. */
 export function toFieldChanges(items: RawHistoryItem[]): FieldChange[] {
   const changes = items.filter((item) => !isEcho(item)).map(toFieldChange);

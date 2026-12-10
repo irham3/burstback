@@ -4,7 +4,7 @@ import { detectBursts } from '../src/domain/bursts.ts';
 import { analyse, buildRestorePlan, reverses, stateOf } from '../src/domain/plan.ts';
 import type { FieldChange, HistoryEntry } from '../src/domain/types.ts';
 import { parseBurstId, toBurstId } from '../src/domain/burstId.ts';
-import { toFieldChanges } from '../src/domain/history.ts';
+import { toFieldChanges, changesData } from '../src/domain/history.ts';
 import { restoreAction } from '../src/domain/values.ts';
 
 const change = (fieldId: string, from: string | null, to: string | null): FieldChange => ({
@@ -187,4 +187,11 @@ test('compares chosen options and labels whatever order Jira lists them in', () 
   ]);
   assert.equal(options.from, '[11, 12]');
   assert.equal(labels.fromText, labels.toText);
+});
+
+test('an update without field changes is not part of a burst', () => {
+  assert.equal(changesData(undefined), false);
+  assert.equal(changesData([]), false);
+  assert.equal(changesData([{ field: 'Rank' }]), false);
+  assert.equal(changesData([{ field: 'priority', fieldId: 'priority', from: '3', to: '1' }]), true);
 });
