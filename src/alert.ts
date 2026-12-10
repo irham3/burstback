@@ -2,6 +2,7 @@ import { asApp, route } from '@forge/api';
 import { Queue } from '@forge/events';
 import { kvs, WhereConditions } from '@forge/kvs';
 import { DEFAULT_RULES } from './domain/bursts';
+import { changesData, type RawHistoryItem } from './domain/history';
 import { isRestoring } from './restoreMarker';
 
 /** Emails once when one actor changes many work items within a minute. */
@@ -9,7 +10,7 @@ interface UpdatedIssueEvent {
   atlassianId?: string;
   selfGenerated?: boolean;
   issue?: { id: string; fields?: { project?: { id: string; key: string } } };
-  changelog?: { items?: { field: string }[] };
+  changelog?: { items?: RawHistoryItem[] };
 }
 
 interface Check {
@@ -45,8 +46,8 @@ const seenPrefix = (projectId: string, actorId: string, minute: number) => `seen
 export async function onIssueUpdated({ atlassianId, selfGenerated, issue, changelog }: UpdatedIssueEvent): Promise<void> {
   const project = issue?.fields?.project;
   if (selfGenerated || !atlassianId || !issue || !project) return;
-  // Dragging cards to reorder them changes nothing worth restoring.
-  if (changelog?.items?.length && changelog.items.every((item) => item.field === 'Rank')) return;
+  // Creating work items or reordering cards leaves nothing to restore, so it is no burst.
+  if (!changesData(changelog?.items)) return;
   if (await isRestoring(issue.id)) return;
 
   const now = Date.now();
