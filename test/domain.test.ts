@@ -164,3 +164,10 @@ test('ignores rank moves and parent echoes, and names the parent field the way J
   ]);
   assert.deepEqual(changes.map((item) => item.fieldId), ['parent']);
 });
+
+test('shows a date as the date, not as the midnight timestamp Jira writes', () => {
+  const [change] = toFieldChanges([
+    { field: 'duedate', fieldId: 'duedate', from: '2026-12-24', fromString: '2026-12-24 00:00:00.0' },
+  ]);
+  assert.equal(change.fromText, '2026-12-24');
+});
