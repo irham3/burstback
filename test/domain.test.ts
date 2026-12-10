@@ -195,3 +195,12 @@ test('an update without field changes is not part of a burst', () => {
   assert.equal(changesData([{ field: 'Rank' }]), false);
   assert.equal(changesData([{ field: 'priority', fieldId: 'priority', from: '3', to: '1' }]), true);
 });
+
+test('names the fields of Jira the way people see them', () => {
+  const [due, custom] = toFieldChanges([
+    { field: 'duedate', fieldId: 'duedate', to: '2026-12-31' },
+    { field: 'Vendor', fieldId: 'customfield_10072', toString: 'Acme' },
+  ]);
+  assert.equal(due.fieldName, 'Due date');
+  assert.equal(custom.fieldName, 'Vendor');
+});
