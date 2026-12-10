@@ -14,6 +14,10 @@ const MULTI_VALUE = new Set(['components', 'fixVersions', 'versions']);
 
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
+/** Jira writes a date's text as a midnight timestamp; the id beside it is the date itself. */
+const label = (id: string | null, value: string | null): string | null =>
+  id && value === `${id} 00:00:00.0` ? id : value;
+
 /**
  * Jira leaves empty values out of the response. For `toString` that exposes the method every
  * object inherits, so only a real string counts.
@@ -24,9 +28,9 @@ function toFieldChange(item: RawHistoryItem): FieldChange {
     fieldId: isParent ? 'parent' : (item.fieldId ?? item.field),
     fieldName: isParent ? 'Parent' : item.field,
     from: item.from ?? null,
-    fromText: item.fromString ?? null,
+    fromText: label(item.from ?? null, item.fromString ?? null),
     to: item.to ?? null,
-    toText: text(item.toString),
+    toText: label(item.to ?? null, text(item.toString)),
   };
 }
 
