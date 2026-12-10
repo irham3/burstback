@@ -171,3 +171,11 @@ test('shows a date as the date, not as the midnight timestamp Jira writes', () =
   ]);
   assert.equal(change.fromText, '2026-12-24');
 });
+
+test('sees a long text field change although Jira gives it empty strings for ids', () => {
+  const [change] = toFieldChanges([
+    { field: 'Next Steps', fieldId: 'customfield_10190', from: '', fromString: 'call back', to: '', toString: 'wiped' },
+  ]);
+  assert.equal(change.from, null);
+  assert.equal(change.to, null);
+});

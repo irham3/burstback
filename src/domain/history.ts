@@ -24,13 +24,16 @@ const label = (id: string | null, value: string | null): string | null =>
  */
 function toFieldChange(item: RawHistoryItem): FieldChange {
   const isParent = item.field === 'IssueParentAssociation';
+  // Long text fields come with empty strings for ids, which must not be mistaken for two equal values.
+  const from = item.from || null;
+  const to = item.to || null;
   return {
     fieldId: isParent ? 'parent' : (item.fieldId ?? item.field),
     fieldName: isParent ? 'Parent' : item.field,
-    from: item.from ?? null,
-    fromText: label(item.from ?? null, item.fromString ?? null),
-    to: item.to ?? null,
-    toText: label(item.to ?? null, text(item.toString)),
+    from,
+    fromText: label(from, item.fromString ?? null),
+    to,
+    toText: label(to, text(item.toString)),
   };
 }
 
