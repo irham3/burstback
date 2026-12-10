@@ -9,6 +9,22 @@ export interface RawHistoryItem {
   toString?: unknown;
 }
 
+/** Jira's history names its own fields in lower case or by their id; these are the names people see. */
+const DISPLAY_NAMES: Record<string, string> = {
+  assignee: 'Assignee',
+  description: 'Description',
+  duedate: 'Due date',
+  environment: 'Environment',
+  labels: 'Labels',
+  priority: 'Priority',
+  reporter: 'Reporter',
+  resolution: 'Resolution',
+  status: 'Status',
+  summary: 'Summary',
+  timeestimate: 'Remaining estimate',
+  timeoriginalestimate: 'Original estimate',
+};
+
 /** Fields Jira records as one item per value added or removed. */
 const MULTI_VALUE = new Set(['components', 'fixVersions', 'versions']);
 
@@ -35,9 +51,10 @@ function toFieldChange(item: RawHistoryItem): FieldChange {
   const from = item.from ? sortedIds(item.from) : null;
   const to = item.to ? sortedIds(item.to) : null;
   const order = item.field === 'labels' ? sortedLabels : (value: string | null) => value;
+  const fieldId = isParent ? 'parent' : (item.fieldId ?? item.field);
   return {
-    fieldId: isParent ? 'parent' : (item.fieldId ?? item.field),
-    fieldName: isParent ? 'Parent' : item.field,
+    fieldId,
+    fieldName: isParent ? 'Parent' : (DISPLAY_NAMES[fieldId] ?? item.field),
     from,
     fromText: order(label(from, item.fromString ?? null)),
     to,
