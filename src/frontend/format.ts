@@ -5,7 +5,7 @@ export const KIND_LABEL: Record<StepKind, string> = {
   kept: 'Edited since, kept',
   already: 'Already back',
   manual: 'Fix by hand',
-  follows: 'Clears with status',
+  follows: 'Normally clears with status',
 };
 
 export const KIND_APPEARANCE: Record<StepKind, 'inprogress' | 'moved' | 'success' | 'default'> = {

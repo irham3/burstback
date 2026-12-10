@@ -6,6 +6,14 @@ export interface FieldChange {
   fromText: string | null;
   to: string | null;
   toText: string | null;
+  /** Set for fields holding several values (components, versions): what one change put in and took out. */
+  added?: ValueRef[];
+  removed?: ValueRef[];
+}
+
+export interface ValueRef {
+  id: string;
+  name: string;
 }
 
 export interface HistoryEntry {
@@ -27,6 +35,8 @@ export interface Burst extends BurstRef {
   authorName: string;
   issueIds: string[];
   fieldNames: string[];
+  /** The history records that make up the burst. */
+  entryIds: string[];
 }
 
 /**

@@ -13,7 +13,7 @@ value was, and puts it back without overwriting anything edited since.
    [`scripts/demo-seed.js`](scripts/demo-seed.js) into the browser console on your Jira site (set
    `PROJECT` first). The script creates 40 work items, breaks them, and fixes three by hand.
 3. Select **Check again**, then **Review** on the new burst.
-4. The preview marks the three hand fixes as kept. Select **Restore**.
+4. The preview marks the three hand fixes as kept. Select **Restore**, then **Confirm**.
 
 ## How it works
 
@@ -27,9 +27,9 @@ value was, and puts it back without overwriting anything edited since.
 
 ## Alert
 
-When one actor changes five or more work items of a project within a minute, BurstBack emails that person
-and the project lead, at most once per ten minutes. Very small bursts that straddle two clock minutes can
-be missed; they still appear on the project page.
+When one person or rule changes five or more work items of a project within a minute, BurstBack emails that
+person and the project lead, about a minute later and at most once per ten minutes. Reordering cards and
+BurstBack's own restores do not count.
 
 The email goes out through Jira, so it needs the site's outgoing mail to be on. On a site where an admin
 turned it off, Jira refuses the notification and nothing is sent; the burst still shows on the project page.
@@ -46,19 +46,32 @@ feature: a site admin turns it on under Connected apps, and each user then appro
 For agents outside Atlassian there is an open-source skill, [`skills/burstback/SKILL.md`](skills/burstback/SKILL.md). Add it to
 your agent's skills: it explains how to connect and makes the agent preview and ask before it restores.
 
+## What it restores
+
+| Field | How |
+|---|---|
+| Status | through a workflow transition back |
+| Description, environment, paragraph fields | from the history text; panels, mentions and media may come back as plain text |
+| Components, fix versions, affected versions | value by value, so values added later stay |
+| Assignee, reporter, priority, labels, due date, summary, parent | edit |
+| Sprint | back to the earlier sprint or the backlog; a closed sprint is refused by Jira and reported |
+| Number, date, select, radio, checkbox, multi-select, short text and user fields | edit |
+
+Pick which fields of a burst to restore with the checkboxes above the preview. Restoring asks for one
+confirmation.
+
 ## Limits
 
-- Restores summary, priority, assignee, due date, labels, number fields, status and description.
-- Status needs a workflow transition back; if there is none, the work item is reported.
-- Descriptions are rebuilt from Jira's history text, so rich formatting may differ.
 - Other fields are listed for a manual fix.
-- Deleted work items, comments and links cannot be brought back.
-- At most 500 recently updated work items per project are checked.
+- Status needs a workflow transition back; if there is none, the work item is reported.
+- A rule that runs over the same items several times shows as several bursts. Restore the newest first.
+- Deleted work items, comments and links cannot be brought back. New work items are not removed.
+- History goes back 7 days, and at most 500 recently updated work items per project are checked.
 - BurstBack finds bursts of changes. It does not claim to know whether a person, a rule or an AI made them.
 
 ## Built with
 
-Atlassian Forge: a UI Kit project page, resolvers, a product event trigger, Forge key-value storage, a
+Atlassian Forge: a UI Kit project page, resolvers, a product event trigger, a Forge queue, Forge key-value storage, a
 Rovo agent, actions and an MCP module. The app calls no service outside Atlassian. See
 [`docs/privacy.md`](docs/privacy.md).
 

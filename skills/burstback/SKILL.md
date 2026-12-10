@@ -27,7 +27,7 @@ Every call runs as that user, so it can only read and edit what the user can in 
 |---|---|---|---|
 | `list-bursts` | no | `projectKey` | `bursts[]` with `burstId`, `startedAt`, `changedBy`, `workItems`, `fields`, `status` |
 | `preview-restore` | no | `projectKey`, `burstId` | counts (`willRestore`, `keptBecauseEditedLater`, `alreadyBack`, `needsManualFix`) and up to 50 `changes` |
-| `restore-burst` | yes | `projectKey`, `burstId` | `restoredFields`, `failed[]`, `workItemsLeft` |
+| `restore-burst` | yes | `projectKey`, `burstId`, optional `fields`, `skip` | `restoredFields`, `failed[]`, `workItemsLeft`, `nextSkip` |
 
 Some clients show the tool names with a prefix. Match on the end of the name.
 
@@ -42,8 +42,9 @@ ahead.
 3. Call `preview-restore` for that burst. Tell the user how many values would go back, which are kept because
    someone edited them later (with who and the current value), and which need a manual fix.
 4. Ask for a clear yes. Then call `restore-burst`.
-5. If `workItemsLeft` is above 0, say how many are left and call `restore-burst` again with the same id once the
-   user agrees. Each call handles up to 50 work items.
+5. If `workItemsLeft` is above 0, say how many are left and call `restore-burst` again with the same id, passing
+   `nextSkip` as `skip`, once the user agrees. Each call handles up to 50 work items.
+   If the user wants only some fields back, pass them as `fields`, for example `priority, assignee`.
 6. Report `restoredFields` and each entry in `failed` with its reason. Jira's reason is usually a permission or
    a workflow rule.
 
@@ -61,9 +62,11 @@ ahead.
 
 - History goes back 7 days. In a project with more than 500 recently updated work items, only the newest 500
   are checked (`onlyMostRecentItemsChecked` is true).
-- Restored fields: status (when the workflow has a transition back), description (may come back with simpler
-  formatting), assignee, priority, labels, due date, summary and number fields. Deleted work items, comments
-  and links are not restored.
+- Restored fields: status (when the workflow has a transition back), description and environment (may come back
+  with simpler formatting), assignee, reporter, priority, labels, due date, summary, parent, components,
+  versions, sprint, and number, date, select, checkbox, text and user fields. Others are listed for a manual fix.
+  Deleted work items, comments and links are not restored.
+- If one author changed the same field in several bursts, restore the newest burst first.
 
 ## Safety
 

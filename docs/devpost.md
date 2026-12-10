@@ -17,15 +17,17 @@ BurstBack is undo for bulk edits, runaway automation rules and AI agents that ch
 once. It finds each burst in Jira's own history, so nothing has to be set up before the mistake happens. It
 previews each old value and restores it, and a field someone edited after the burst is never overwritten.
 
-It restores status (when the workflow has a transition back), description, assignee, priority, labels, due
-date, summary and number fields. When one person or rule changes five or more work items within a minute, it
+It restores status (when the workflow has a transition back), description, assignee, reporter, priority,
+labels, due date, summary, parent, sprint, components, versions and common custom fields. Components and
+versions go back value by value, so a value somebody added later stays. You can restore only the fields you
+pick. When one person or rule changes five or more work items within a minute, it
 emails them and the project lead (on a site where outgoing mail is on). The same actions are offered to a
 Rovo agent and as MCP tools; outside MCP clients can use the tools once a site admin enables them.
 
 ## How we built it
 
 Forge only: a UI Kit project page, resolvers that act as the user, the changelog bulk fetch API, a product
-event trigger with Forge storage for one alert per burst, a Rovo agent, actions and an MCP module. No
+event trigger with a Forge queue and storage for one alert per burst, a Rovo agent, actions and an MCP module. No
 external services.
 
 ## Challenges
@@ -34,6 +36,8 @@ external services.
 - Jira leaves empty values out of history, which in JavaScript turns `toString` into the built-in method
   and made cleared fields look edited again.
 - Keeping an immediate undo from being counted as part of the burst it reversed.
+- Jira records components and versions as one history item per value, and the parent field without a field
+  id, so each needed its own reading.
 
 ## Accomplishments
 
@@ -48,13 +52,13 @@ The hard part of undo is not writing the old value. It is knowing when not to.
 
 ## What's next
 
-Older than 7 days and larger than 500 work items, more field types, and Confluence.
+Older than 7 days and larger than 500 work items, links and comments, and Confluence.
 
 ## Main technology requirement
 
 BurstBack is a Forge app (`manifest.yml`, app id `af215009-2776-4ac3-8161-3fd75d86bfea`) that integrates with
 Jira and Rovo. Modules: `jira:projectPage`, `trigger` (issue events), `rovo:agent`, `rovo:mcp`, three `action`
-modules, and functions. It uses Forge key-value storage and calls no service outside Atlassian. The project
+modules, a queue consumer, and functions. It uses Forge key-value storage and calls no service outside Atlassian. The project
 was created on 2026-12-08, after the submission period opened.
 
 ## Bonus prizes
@@ -81,7 +85,8 @@ was created on 2026-12-08, after the submission period opened.
    [`scripts/demo-seed.js`](https://github.com/irham3/burstback/blob/main/scripts/demo-seed.js) into the browser
    console on the site (set `PROJECT` to your project key first). It creates 40 work items, breaks them, and
    fixes three by hand.
-4. Select **Check again**, then **Review** on the new burst. The hand edit shows as kept. Select **Restore**.
+4. Select **Check again**, then **Review** on the new burst. The hand edit shows as kept. Untick a field to leave
+   it, select **Restore**, then **Confirm**.
 5. Rovo (the site needs Rovo): select **Ask Rovo**, pick the BurstBack agent and ask it to undo the newest
    burst in your project. It shows the plan first and restores only after you confirm.
 6. Alert email (optional): the site's outgoing mail must be on. The email goes to the person who made the

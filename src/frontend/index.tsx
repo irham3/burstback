@@ -50,7 +50,7 @@ const App = () => {
         {list && list.incidents.length === 0 && (
           <SectionMessage appearance="success" title="No bursts found">
             Nothing changed five or more work items at once in the last {list.days} days. To see BurstBack work, bulk edit a
-            field on a few work items and select Check again.
+            field on a few work items, wait a few seconds for Jira to index them, and select Check again.
           </SectionMessage>
         )}
         {list && list.incidents.length > 0 && <IncidentTable incidents={list.incidents} onReview={setSelected} />}

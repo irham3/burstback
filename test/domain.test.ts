@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { detectBursts } from '../src/domain/bursts.ts';
-import { buildRestorePlan, reverses, stateOf } from '../src/domain/plan.ts';
+import { analyse, buildRestorePlan, reverses, stateOf } from '../src/domain/plan.ts';
 import type { FieldChange, HistoryEntry } from '../src/domain/types.ts';
 import { parseBurstId, toBurstId } from '../src/domain/burstId.ts';
-import { toFieldChange } from '../src/domain/history.ts';
+import { toFieldChanges } from '../src/domain/history.ts';
 import { restoreAction } from '../src/domain/values.ts';
 
 const change = (fieldId: string, from: string | null, to: string | null): FieldChange => ({
@@ -55,7 +55,7 @@ test('restores untouched fields and leaves later edits alone', () => {
     // Edited while the burst was still running.
     entry('4', 'ana', 1_350, change('priority', '1', '2')),
   ];
-  const plan = buildRestorePlan(detectBursts(history)[0], history, (item) => item.fieldId !== 'status');
+  const plan = buildRestorePlan(detectBursts(history)[0], history, { canEdit: (item) => item.fieldId !== 'status' });
   const kinds = Object.fromEntries(plan.map((step) => [step.issueId, step.kind]));
   assert.deepEqual(kinds, { 1: 'restore', 2: 'kept', 3: 'already', 4: 'kept', 5: 'kept' });
   assert.equal(plan.find((step) => step.issueId === '5')?.laterEdit?.toText, '4');
@@ -65,7 +65,7 @@ test('tells a restored burst from an open one and recognises its undo', () => {
   const undo = ['1', '2', '3', '4', '5'].map((issueId, index) =>
     entry(issueId, 'bot', 900_000 + index * 100, change('priority', '1', '3')),
   );
-  const plan = (entries: HistoryEntry[], index: number) => buildRestorePlan(detectBursts(entries)[index], entries, () => true);
+  const plan = (entries: HistoryEntry[], index: number) => buildRestorePlan(detectBursts(entries)[index], entries, { canEdit: () => true });
   assert.equal(stateOf(plan(bulkEdit, 0)), 'open');
 
   const history = [...bulkEdit, ...undo];
@@ -80,13 +80,15 @@ test('tells a restored burst from an open one and recognises its undo', () => {
 });
 
 test('picks how each field goes back and refuses what it cannot restore', () => {
-  const numbers = new Set(['customfield_1']);
+  const numbers = new Map([['customfield_1', 'number' as const], ['customfield_2', 'sprint' as const]]);
   const action = (fieldId: string, from: string | null) => restoreAction(change(fieldId, from, 'x'), numbers);
   assert.deepEqual(action('assignee', 'abc'), { via: 'edit', value: { accountId: 'abc' } });
   assert.deepEqual(action('customfield_1', '5'), { via: 'edit', value: 5 });
   assert.deepEqual(action('status', '10001'), { via: 'transition', statusId: '10001' });
   assert.deepEqual(action('description', null), { via: 'wiki', value: null });
   assert.equal(action('resolution', '1'), undefined);
+  assert.deepEqual(action('parent', null), { via: 'edit', value: null });
+  assert.deepEqual(action('customfield_2', '5100, 5206'), { via: 'edit', value: 5206 });
 });
 
 test('round-trips a burst id and rejects anything else', () => {
@@ -96,7 +98,7 @@ test('round-trips a burst id and rejects anything else', () => {
 });
 
 test('reads a field emptied by Jira as empty, not as an inherited method', () => {
-  const cleared = toFieldChange({ field: 'resolution', from: '1', fromString: 'Done' });
+  const [cleared] = toFieldChanges([{ field: 'resolution', from: '1', fromString: 'Done' }]);
   assert.equal(cleared.to, null);
   assert.equal(cleared.toText, null);
 });
@@ -104,7 +106,7 @@ test('reads a field emptied by Jira as empty, not as an inherited method', () =>
 test('an edit with no author after a burst still keeps the field, and never forms a burst itself', () => {
   const burst = detectBursts(bulkEdit)[0];
   const system = entry('1', '', 5_000, change('priority', '1', '2'));
-  const steps = buildRestorePlan(burst, [...bulkEdit, system], () => true);
+  const steps = buildRestorePlan(burst, [...bulkEdit, system], { canEdit: () => true });
   assert.equal(steps.find((step) => step.issueId === '1')?.kind, 'kept');
   const systemRun = ['1', '2', '3', '4', '5'].map((issueId, index) => entry(issueId, '', 9_000 + index, change('labels', 'a', 'b')));
   assert.equal(detectBursts(systemRun).length, 0);
@@ -115,6 +117,50 @@ test('a field listed twice in one change is not read as a later edit', () => {
     ...entry('9', 'bot', 1_200, change('components', 'x', null)),
     items: [change('components', 'x', null), change('components', 'y', null)],
   };
-  const steps = buildRestorePlan(detectBursts(bulkEdit)[0], [...bulkEdit, twice], () => true);
+  const steps = buildRestorePlan(detectBursts(bulkEdit)[0], [...bulkEdit, twice], { canEdit: () => true });
   assert.equal(steps.find((step) => step.issueId === '9')?.kind, 'restore');
+});
+
+const ids = ['1', '2', '3', '4', '5'];
+const pass = (at: number, item: FieldChange) => ids.map((issueId, index) => entry(issueId, 'bot', at + index * 100, item));
+const analysed = (history: HistoryEntry[]) => analyse(detectBursts(history), history, () => true);
+
+test('a mistake repeated after a restore is not labelled an undo', () => {
+  const bad = change('priority', '3', '1');
+  const history = [...pass(1_000, bad), ...pass(200_000, change('priority', '1', '3')), ...pass(400_000, bad)];
+  const [repeat, undo, first] = analysed(history);
+  assert.equal(undo.reversesStartedAt, first.burst.startedAt);
+  assert.equal(repeat.reversesStartedAt, null);
+  assert.equal(stateOf(repeat.steps), 'open');
+});
+
+test('after the second run of a loop is restored, the first run can be restored too', () => {
+  const history = [...pass(1_000, change('priority', '3', '2')), ...pass(200_000, change('priority', '2', '1'))];
+  assert.equal(stateOf(analysed(history)[1].steps), 'superseded');
+  const restored = [...history, ...pass(400_000, change('priority', '1', '2'))];
+  assert.equal(stateOf(analysed(restored)[2].steps), 'open');
+});
+
+test('puts components back one by one and leaves a later addition alone', () => {
+  const swapped = toFieldChanges([
+    { field: 'Component', fieldId: 'components', from: '1', fromString: 'Checkout' },
+    { field: 'Component', fieldId: 'components', to: '2', toString: 'Search' },
+  ]);
+  const history: HistoryEntry[] = pass(1_000, swapped[0]).map((own) => ({ ...own, items: swapped }));
+  const addedLater = toFieldChanges([{ field: 'Component', fieldId: 'components', to: '3', toString: 'Cart' }]);
+  history.push({ ...entry('1', 'ana', 90_000, addedLater[0]), items: addedLater });
+  const [{ steps }] = analysed(history);
+  assert.deepEqual(restoreAction(steps[0].change, new Map()), {
+    via: 'update',
+    operations: [{ remove: { id: '2' } }, { add: { id: '1' } }],
+  });
+});
+
+test('ignores rank moves and parent echoes, and names the parent field the way Jira can edit it', () => {
+  const changes = toFieldChanges([
+    { field: 'Rank', fieldId: 'customfield_9', from: '', to: '' },
+    { field: 'Task', fieldId: 'child', from: '12', fromString: 'DEMO-3' },
+    { field: 'IssueParentAssociation', from: '10', fromString: 'DEMO-1', to: '11', toString: 'DEMO-2' },
+  ]);
+  assert.deepEqual(changes.map((item) => item.fieldId), ['parent']);
 });

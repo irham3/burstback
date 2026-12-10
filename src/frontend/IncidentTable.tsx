@@ -5,6 +5,7 @@ import { status, when } from './format';
 
 export const IncidentTable = ({ incidents, onReview }: { incidents: Incident[]; onReview: (incident: Incident) => void }) => (
   <DynamicTable
+    rowsPerPage={10}
     head={{
       cells: [
         { key: 'when', content: 'When' },
