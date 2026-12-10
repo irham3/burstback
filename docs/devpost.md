@@ -3,7 +3,7 @@
 **Name:** BurstBack
 **Tagline:** Undo a bad bulk change in Jira without losing the fixes made since.
 **Category:** Apps for Software Teams
-**Video:** https://youtu.be/2JNjAlLAFkg
+**Video:** https://youtu.be/_VmqOc4c_m4
 
 ## Inspiration
 
