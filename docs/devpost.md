@@ -14,7 +14,8 @@ work. "Undo bulk change" is an open request in Jira's public tracker (JRACLOUD-8
 in August 2024 it would not build it soon.
 
 **On real Jira sites:** a 200 item burst detected, previewed and restored; 183 changes on 23 items restored
-across three batches; 65 values in 11 fields restored on 6 items. Hand fixes stayed every time.
+across three batches; 65 values in 11 fields restored on 6 items. Hand fixes stayed every time. A burst made by an
+Automation rule that overwrote 12 summaries was detected and restored too.
 
 ## What it does
 
