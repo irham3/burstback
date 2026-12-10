@@ -7,9 +7,14 @@
 
 ## Inspiration
 
-A bulk edit on the wrong filter takes seconds. Putting it right takes an afternoon of reading history one
-work item at a time, while colleagues keep editing the same items. "Undo bulk change" has been an open
-request in Jira's public tracker (JRACLOUD-80262), where Atlassian said in August 2024 it would not build it soon.
+Ten minutes before standup, a team lead bulk edits priority and assignee, with the wrong filter still open.
+Forty work items change in seconds. Jira has no undo for this: history shows one work item at a time, and
+colleagues are already fixing some of them by hand, so putting everything back blindly would destroy their
+work. "Undo bulk change" is an open request in Jira's public tracker (JRACLOUD-80262), where Atlassian said
+in August 2024 it would not build it soon.
+
+**On real Jira sites:** a 200 item burst detected, previewed and restored; 183 changes on 23 items restored
+across three batches; 65 values in 11 fields restored on 6 items. Hand fixes stayed every time.
 
 ## What it does
 
@@ -23,6 +28,14 @@ versions go back value by value, so a value somebody added later stays. You can 
 pick. When one person or rule changes five or more work items within a minute, it
 emails them and the project lead (on a site where outgoing mail is on). The same actions are offered to a
 Rovo agent and as MCP tools; outside MCP clients can use the tools once a site admin enables them.
+
+## Safety
+
+- Restoring acts as you, so it can change only what you could already change by hand.
+- Nothing is written before a preview: the page asks you to confirm, and Rovo asks before it runs the
+  restore action.
+- A field edited after the burst is shown as kept and is not written.
+- No external services. Eligible for the Runs on Atlassian program.
 
 ## How we built it
 

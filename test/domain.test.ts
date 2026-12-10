@@ -171,3 +171,20 @@ test('shows a date as the date, not as the midnight timestamp Jira writes', () =
   ]);
   assert.equal(change.fromText, '2026-12-24');
 });
+
+test('sees a long text field change although Jira gives it empty strings for ids', () => {
+  const [change] = toFieldChanges([
+    { field: 'Next Steps', fieldId: 'customfield_10190', from: '', fromString: 'call back', to: '', toString: 'wiped' },
+  ]);
+  assert.equal(change.from, null);
+  assert.equal(change.to, null);
+});
+
+test('compares chosen options and labels whatever order Jira lists them in', () => {
+  const [options, labels] = toFieldChanges([
+    { field: 'Teams', fieldId: 'customfield_1', from: '[12, 11]', fromString: 'B,A', to: '[13]', toString: 'C' },
+    { field: 'labels', fromString: 'web shop', toString: 'shop web' },
+  ]);
+  assert.equal(options.from, '[11, 12]');
+  assert.equal(labels.fromText, labels.toText);
+});

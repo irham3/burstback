@@ -6,6 +6,8 @@ import { CUSTOM_KINDS, type FieldKind } from '../domain/values';
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]*$/;
 const SEARCH_PAGE = 100;
 const HISTORY_PAGE = 1000;
+/** Work items per history request. Requests run side by side so a large project stays inside Forge's time limit. */
+const HISTORY_CHUNK = 100;
 export const MAX_ISSUES = 500;
 
 interface JiraResponse {
@@ -96,9 +98,15 @@ function toMillis(created: number | string): number {
 }
 
 export async function fetchHistory(issueIds: string[], since: number): Promise<HistoryEntry[]> {
+  const chunks = Array.from({ length: Math.ceil(issueIds.length / HISTORY_CHUNK) }, (_, index) =>
+    issueIds.slice(index * HISTORY_CHUNK, (index + 1) * HISTORY_CHUNK),
+  );
+  return (await Promise.all(chunks.map((chunk) => fetchChunk(chunk, since)))).flat();
+}
+
+async function fetchChunk(issueIds: string[], since: number): Promise<HistoryEntry[]> {
   // Keyed by id because the bulk endpoint can repeat a record across pages.
   const entries = new Map<string, HistoryEntry>();
-  if (issueIds.length === 0) return [];
   let nextPageToken: string | undefined;
   do {
     const body = { issueIdsOrKeys: issueIds, maxResults: HISTORY_PAGE, nextPageToken };

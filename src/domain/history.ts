@@ -19,18 +19,29 @@ const label = (id: string | null, value: string | null): string | null =>
   id && value === `${id} 00:00:00.0` ? id : value;
 
 /**
+ * Several chosen options, or several labels, are a set. Jira lists them in whatever order they were written,
+ * so they are put in one order to compare equal.
+ */
+const sortedIds = (id: string): string => (/^\[.*\]$/.test(id) ? `[${id.slice(1, -1).split(', ').sort().join(', ')}]` : id);
+const sortedLabels = (value: string | null): string | null => value && value.split(' ').sort().join(' ');
+
+/**
  * Jira leaves empty values out of the response. For `toString` that exposes the method every
  * object inherits, so only a real string counts.
  */
 function toFieldChange(item: RawHistoryItem): FieldChange {
   const isParent = item.field === 'IssueParentAssociation';
+  // Long text fields come with empty strings for ids, which must not be mistaken for two equal values.
+  const from = item.from ? sortedIds(item.from) : null;
+  const to = item.to ? sortedIds(item.to) : null;
+  const order = item.field === 'labels' ? sortedLabels : (value: string | null) => value;
   return {
     fieldId: isParent ? 'parent' : (item.fieldId ?? item.field),
     fieldName: isParent ? 'Parent' : item.field,
-    from: item.from ?? null,
-    fromText: label(item.from ?? null, item.fromString ?? null),
-    to: item.to ?? null,
-    toText: label(item.to ?? null, text(item.toString)),
+    from,
+    fromText: order(label(from, item.fromString ?? null)),
+    to,
+    toText: order(label(to, text(item.toString))),
   };
 }
 
