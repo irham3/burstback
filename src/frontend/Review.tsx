@@ -114,6 +114,7 @@ export const Review = ({ burst, onBack }: { burst: Incident; onBack: () => void 
       {error && <SectionMessage appearance="error" title="BurstBack stopped">{error}</SectionMessage>}
       {results.length > 0 && progress === null && (
         <SectionMessage appearance={error || failed.length ? 'warning' : 'success'} title={`${restored} changes restored`}>
+          {failed.length > 0 && <Text>Jira refused these. Check that you may edit them and that the workflow allows it.</Text>}
           {failed.map((result) => (
             <Text key={result.issueKey}>{result.issueKey}: {result.error}</Text>
           ))}
