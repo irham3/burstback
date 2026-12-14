@@ -147,19 +147,21 @@ export const Review = ({ burst, onBack }: { burst: Incident; onBack: () => void 
               ))}
             </Inline>
           )}
-          <Inline space="space.100" alignBlock="center">
-            <Button
-              appearance={confirming ? 'danger' : 'primary'}
-              isDisabled={progress !== null || targets.length === 0}
-              onClick={() => (confirming ? void restore(targets, chosen) : setConfirming(true))}
-            >
-              {confirming ? 'Confirm: restore' : 'Restore'} {toRestore.length} changes on {targets.length} work items
-            </Button>
-            {confirming && (
-              <Button appearance="subtle" onClick={() => setConfirming(false)}>Cancel</Button>
-            )}
-            {progress && <Text>{progress}</Text>}
-          </Inline>
+          {restorable.length > 0 && (
+            <Inline space="space.100" alignBlock="center">
+              <Button
+                appearance={confirming ? 'danger' : 'primary'}
+                isDisabled={progress !== null || targets.length === 0}
+                onClick={() => (confirming ? void restore(targets, chosen) : setConfirming(true))}
+              >
+                {confirming ? 'Confirm: restore' : 'Restore'} {toRestore.length} changes on {targets.length} work items
+              </Button>
+              {confirming && (
+                <Button appearance="subtle" onClick={() => setConfirming(false)}>Cancel</Button>
+              )}
+              {progress && <Text>{progress}</Text>}
+            </Inline>
+          )}
           <PlanTable rows={rows} />
         </Stack>
       )}
