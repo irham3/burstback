@@ -14,6 +14,8 @@ value was, and puts it back without overwriting anything edited since.
    `PROJECT` first). The script creates 40 work items, breaks them, and fixes three by hand.
 3. Select **Check again**, then **Review** on the new burst.
 4. The preview marks the three hand fixes as kept. Select **Restore**, then **Confirm**.
+5. A restore can be reversed too: select **Check again**, then **Review** on the **Undo of** row and restore
+   it to bring the earlier changes back. This needs a restore that touched five or more work items.
 
 ## How it works
 
