@@ -68,7 +68,8 @@ confirmation.
 - Status needs a workflow transition back; if there is none, the work item is reported.
 - A rule that runs over the same items several times shows as several bursts. Restore the newest first.
 - Deleted work items, comments and links cannot be brought back. New work items are not removed.
-- History goes back 7 days, and at most 500 recently updated work items per project are checked.
+- History goes back 7 days, and at most 500 recently updated work items per project are checked. A burst
+  larger than that can only be restored for those 500; the older work items are left as they are.
 - BurstBack finds bursts of changes. It does not claim to know whether a person, a rule or an AI made them.
 
 ## Built with

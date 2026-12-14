@@ -113,7 +113,7 @@ export const Review = ({ burst, onBack }: { burst: Incident; onBack: () => void 
       )}
       {error && <SectionMessage appearance="error" title="BurstBack stopped">{error}</SectionMessage>}
       {results.length > 0 && progress === null && (
-        <SectionMessage appearance={failed.length ? 'warning' : 'success'} title={`${restored} changes restored`}>
+        <SectionMessage appearance={error || failed.length ? 'warning' : 'success'} title={`${restored} changes restored`}>
           {failed.map((result) => (
             <Text key={result.issueKey}>{result.issueKey}: {result.error}</Text>
           ))}

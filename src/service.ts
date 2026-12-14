@@ -6,6 +6,7 @@ import { editIssue, editRichText, fetchHistory, findByIds, findFieldKinds, findR
 import { markRestoring, unmarkRestoring } from './restoreMarker';
 
 const DAYS = 7;
+const listedSince = () => Date.now() - DAYS * 24 * 60 * 60 * 1000;
 
 const canEditWith = (kinds: Map<string, FieldKind>) => (change: RestoreStep['change']) =>
   restoreAction(change, kinds) !== undefined;
@@ -16,8 +17,7 @@ function analyseHistory(history: HistoryEntry[], kinds: Map<string, FieldKind>):
 
 export async function listIncidents(projectKey: string): Promise<IncidentList> {
   const { issues, truncated } = await findRecentlyUpdated(projectKey, DAYS);
-  const since = Date.now() - DAYS * 24 * 60 * 60 * 1000;
-  const [history, kinds] = await Promise.all([fetchHistory(issues.map((issue) => issue.id), since), findFieldKinds()]);
+  const [history, kinds] = await Promise.all([fetchHistory(issues.map((issue) => issue.id), listedSince()), findFieldKinds()]);
   const incidents: Incident[] = analyseHistory(history, kinds)
     .filter(({ steps }) => steps.length > 0)
     .map(({ burst, steps, reversesStartedAt }) => ({ ...burst, state: stateOf(steps), reversesStartedAt }));
@@ -30,8 +30,9 @@ export async function listIncidents(projectKey: string): Promise<IncidentList> {
  */
 async function planFor(projectKey: string, burst: BurstRef, issueIds: string[]) {
   const issues = await findByIds(projectKey, issueIds);
+  // The list groups 7 days of history. Reading less here could group a later burst into this one.
   const [history, kinds] = await Promise.all([
-    fetchHistory(issues.map((issue) => issue.id), burst.startedAt),
+    fetchHistory(issues.map((issue) => issue.id), Math.min(burst.startedAt, listedSince())),
     findFieldKinds(),
   ]);
   const own = analyseHistory(history, kinds).find(

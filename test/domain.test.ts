@@ -89,6 +89,8 @@ test('picks how each field goes back and refuses what it cannot restore', () => 
   assert.equal(action('resolution', '1'), undefined);
   assert.deepEqual(action('parent', null), { via: 'edit', value: null });
   assert.deepEqual(action('customfield_2', '5100, 5206'), { via: 'edit', value: 5206 });
+  // From the backlog, with only a closed sprint behind it, into a new one.
+  assert.deepEqual(restoreAction(change('customfield_2', '5100', '5100, 5206'), numbers), { via: 'edit', value: null });
 });
 
 test('round-trips a burst id and rejects anything else', () => {
