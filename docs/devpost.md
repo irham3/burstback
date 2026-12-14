@@ -36,6 +36,8 @@ Rovo agent and as MCP tools; outside MCP clients can use the tools once a site a
 - Nothing is written before a preview: the page asks you to confirm, and Rovo asks before it runs the
   restore action.
 - A field edited after the burst is shown as kept and is not written.
+- A restore that touched five or more work items is listed as its own burst, so you can review and reverse it
+  from the project page.
 - No external services. Eligible for the Runs on Atlassian program.
 
 ## How we built it
