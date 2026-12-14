@@ -13,6 +13,8 @@ export type RestoreAction =
 /** Custom field types BurstBack can write, by the suffix of Jira's custom type key. */
 export const CUSTOM_KINDS = {
   float: 'number',
+  // "Story point estimate" in team-managed projects.
+  'jsw-story-points': 'number',
   datepicker: 'date',
   select: 'option',
   radiobuttons: 'option',
@@ -28,7 +30,7 @@ export type FieldKind = (typeof CUSTOM_KINDS)[keyof typeof CUSTOM_KINDS];
 
 const ids = (value: string): string[] => value.match(/\d+/g) ?? [];
 
-function customValue(kind: FieldKind, from: string | null, fromText: string | null): unknown {
+function customValue(kind: FieldKind, { from, fromText, to }: FieldChange): unknown {
   switch (kind) {
     case 'number': {
       if (!fromText) return null;
@@ -46,8 +48,12 @@ function customValue(kind: FieldKind, from: string | null, fromText: string | nu
     case 'user':
       return from ? { accountId: from } : null;
     case 'sprint': {
-      // Closed sprints stay listed before the open one and cannot be re-entered; the last is the one to return to.
-      const sprint = ids(from ?? '').pop();
+      const before = ids(from ?? '');
+      const after = ids(to ?? '');
+      // Closed sprints stay listed. If every old one is still there next to a new one, the item came from the backlog.
+      if (after.length > before.length && before.every((id) => after.includes(id))) return null;
+      // Closed sprints cannot be re-entered; the last is the one to return to.
+      const sprint = before.pop();
       return sprint ? Number(sprint) : null;
     }
     case 'richText':
@@ -74,7 +80,7 @@ function editValue(change: FieldChange, kinds: ReadonlyMap<string, FieldKind>): 
       return fromText ? fromText.split(' ').filter(Boolean) : [];
     default: {
       const kind = kinds.get(fieldId);
-      return kind ? customValue(kind, from, fromText) : undefined;
+      return kind ? customValue(kind, change) : undefined;
     }
   }
 }

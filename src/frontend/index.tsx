@@ -44,7 +44,8 @@ const App = () => {
         {!list && !error && <Spinner label="Reading recent history" />}
         {list?.truncated && (
           <SectionMessage appearance="warning" title="Large project">
-            Only the 500 most recently updated work items were checked.
+            Only the 500 most recently updated work items were checked. A burst larger than that is only partly
+            shown here, even when it reads Restored, so check the older work items by hand.
           </SectionMessage>
         )}
         {list && list.incidents.length === 0 && (
