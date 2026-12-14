@@ -58,7 +58,7 @@ external services.
 ## Accomplishments
 
 On a test site: a 200 item burst was detected, previewed and restored; a 40 item burst with three hand
-fixes kept all three. On a production install, an outside MCP client listed bursts, previewed a restore
+fixes kept all three. A 500 item burst with 1,000 changes was restored and checked. On a production install, an outside MCP client listed bursts, previewed a restore
 and ran it on a 10 item burst that changed status, description and priority: 28 fields came back, and the
 two fields edited by hand afterwards stayed as they were. The alert email reached the inbox with its text.
 
@@ -96,7 +96,9 @@ was created on 2026-12-08, after the submission period opened.
    the end of the tab row. On a project with a long history the first load can take about half a minute.
 3. Make a burst with Jira's own bulk edit: in the project's work item list select five or more items, choose
    **Bulk change**, **Edit fields**, and change **Priority**. Then open one of those items and change its
-   priority again by hand, to see a later edit kept.
+   priority again by hand, to see a later edit kept. Pick items that already have a priority, such as ones
+   you have just created: the sample items on a new site can have none, and BurstBack marks those "Fix by hand"
+   because it cannot set priority back to empty.
    Optional, for a bigger demo: paste
    [`scripts/demo-seed.js`](https://github.com/irham3/burstback/blob/main/scripts/demo-seed.js) into the browser
    console on the site (set `PROJECT` to your project key first). It creates 40 work items, breaks them, and
