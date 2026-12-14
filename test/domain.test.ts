@@ -143,6 +143,16 @@ test('after the second run of a loop is restored, the first run can be restored 
   assert.equal(stateOf(analysed(restored)[2].steps), 'open');
 });
 
+test('two edits racing on the same old value still read as restored once one of them is undone', () => {
+  const bad = change('priority', '3', '1');
+  const history = [...pass(1_000, bad), ...pass(5_000, bad), ...pass(200_000, change('priority', '1', '3'))];
+  // Newest first: the undo, then the two racing edits.
+  assert.deepEqual(
+    analysed(history).map((found) => stateOf(found.steps)),
+    ['open', 'restored', 'restored'],
+  );
+});
+
 test('puts components back one by one and leaves a later addition alone', () => {
   const swapped = toFieldChanges([
     { field: 'Component', fieldId: 'components', from: '1', fromString: 'Checkout' },
