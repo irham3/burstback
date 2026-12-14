@@ -151,9 +151,12 @@ export async function findFieldKinds(): Promise<Map<string, FieldKind>> {
   );
 }
 
+export const RATE_LIMITED = 'Jira is rate limiting requests. Try again in a minute.';
+
 /** Jira's own explanation of a refused write, or null when it worked. */
 async function refusal(response: JiraResponse): Promise<string | null> {
   if (response.ok) return null;
+  if (response.status === 429) return RATE_LIMITED;
   const body = (await response.json().catch(() => ({}))) as { errorMessages?: string[]; errors?: Record<string, string> };
   const reasons = [...(body.errorMessages ?? []), ...Object.values(body.errors ?? {})];
   return reasons.join(' ') || `Jira refused the change (HTTP ${response.status}).`;
