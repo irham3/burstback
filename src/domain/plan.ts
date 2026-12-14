@@ -20,13 +20,22 @@ const valueAfter = (change: FieldChange): string => (change.added ? ids(change.a
 const swaps = (change: FieldChange, other: FieldChange): boolean =>
   valueBefore(change) === valueAfter(other) && valueAfter(change) === valueBefore(other);
 
+/** Two edits racing each other both record the same old value, so the second one changed nothing. */
+const repeats = (change: FieldChange, other: FieldChange): boolean =>
+  valueBefore(change) === valueBefore(other) && valueAfter(change) === valueAfter(other);
+
 /** Drops later changes that were themselves undone, such as a second run of a loop that is already restored. */
-function standing(later: Touch[], undone: ReadonlySet<string>): Touch[] {
+function standing(written: Touch, later: Touch[], undone: ReadonlySet<string>): Touch[] {
   const kept: Touch[] = [];
   for (const touch of later) {
     const previous = kept[kept.length - 1];
+    // Cancelling a repeat with its undo would leave the first write looking as if it still stood.
     const cancels =
-      previous && undone.has(previous.entry.id) && undone.has(touch.entry.id) && swaps(previous.change, touch.change);
+      previous &&
+      undone.has(previous.entry.id) &&
+      undone.has(touch.entry.id) &&
+      swaps(previous.change, touch.change) &&
+      !repeats(previous.change, (kept[kept.length - 2] ?? written).change);
     if (cancels) kept.pop();
     else kept.push(touch);
   }
@@ -84,6 +93,7 @@ function planField(touches: Touch[], burst: BurstRef, options: PlanOptions): Res
 
   // One change can list a field several times (a value per component or version); only another change counts as later.
   const later = standing(
+    touches[written],
     touches.slice(written + 1).filter((touch) => touch.entry.id !== entry.id),
     undone,
   );
