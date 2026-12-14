@@ -2,7 +2,7 @@ import { detectBursts } from './domain/bursts';
 import { analyse, buildRestorePlan, stateOf, type AnalysedBurst } from './domain/plan';
 import type { BurstRef, HistoryEntry, Incident, IncidentList, IssueRef, IssueResult, PlanRow, RestoreStep } from './domain/types';
 import { restoreAction, type FieldKind, type RestoreAction } from './domain/values';
-import { editIssue, editRichText, fetchHistory, findByIds, findFieldKinds, findRecentlyUpdated, transitionTo } from './jira/client';
+import { editIssue, editRichText, fetchHistory, findByIds, findFieldKinds, findRecentlyUpdated, RATE_LIMITED, transitionTo } from './jira/client';
 import { markRestoring, unmarkRestoring } from './restoreMarker';
 
 const DAYS = 7;
@@ -94,7 +94,8 @@ async function restoreIssue(issue: IssueRef, steps: RestoreStep[], kinds: Map<st
       const refused = await editIssue(issue.id, editBody(together));
       if (!refused) restored += together.length;
       // Jira refuses a whole edit when one field is refused, so the fields are retried apart to restore the rest.
-      else if (together.length > 1) for (const write of together) await attempt(write);
+      // Writing field by field while Jira is rate limiting would only add calls.
+      else if (together.length > 1 && refused !== RATE_LIMITED) for (const write of together) await attempt(write);
       else errors.push(refused);
     }
     if (restored === 0) await unmarkRestoring(issue.id);

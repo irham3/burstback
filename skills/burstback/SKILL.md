@@ -27,7 +27,7 @@ Every call runs as that user, so it can only read and edit what the user can in 
 |---|---|---|---|
 | `list-bursts` | no | `projectKey` | `bursts[]` with `burstId`, `startedAt`, `changedBy`, `workItems`, `fields`, `status` |
 | `preview-restore` | no | `projectKey`, `burstId` | counts (`willRestore`, `keptBecauseEditedLater`, `alreadyBack`, `needsManualFix`) and up to 50 `changes` |
-| `restore-burst` | yes | `projectKey`, `burstId`, optional `fields`, `skip` | `restoredFields`, `failed[]`, `workItemsLeft`, `nextSkip` |
+| `restore-burst` | yes | `projectKey`, `burstId`, optional `fields`, `skip`, `includeUndo` | `restoredFields`, `failed[]`, `workItemsLeft`, `nextSkip` |
 
 Some clients show the tool names with a prefix. Match on the end of the name.
 
@@ -55,8 +55,9 @@ ahead.
 - `restored`: everything is back. Nothing to do.
 - `manual`: only values BurstBack can't write are left. The user fixes them by hand.
 - `superseded`: every changed field was edited again later, so nothing would be restored.
-- `undo`: this burst is itself an earlier restore. Restoring it would bring the mistake back, and the tool
-  refuses. Never describe it as open or not restored.
+- `undo`: this burst reversed an earlier one, usually a restore. Restoring it brings the earlier changes back,
+  so the tool refuses unless `includeUndo` is true. Set it only after the user has heard that and asks for it.
+  Never describe it as open or not restored.
 
 ## Limits to tell the user
 

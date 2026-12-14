@@ -8,6 +8,7 @@ interface ActionPayload {
   burstId?: string;
   fields?: string;
   skip?: number | string;
+  includeUndo?: boolean | string;
   context?: { jira?: { projectKey?: string } };
 }
 
@@ -82,8 +83,8 @@ export async function previewBurst(payload: ActionPayload) {
 export async function restoreBurstBatch(payload: ActionPayload) {
   const startedCall = Date.now();
   const { projectKey, incident, rows } = await findBurst(payload);
-  if (incident.reversesStartedAt !== null) {
-    return { restoredFields: 0, message: 'This burst undid an earlier one. Restoring it would bring the mistake back, so use the BurstBack project page if that is really wanted.' };
+  if (incident.reversesStartedAt !== null && String(payload.includeUndo) !== 'true') {
+    return { restoredFields: 0, message: 'This burst reversed an earlier one, so restoring it brings the earlier changes back. Call again with includeUndo only if the user wants exactly that.' };
   }
   const only = wantedFields(payload, rows);
   const skip = Math.max(0, Math.trunc(Number(payload.skip) || 0));
